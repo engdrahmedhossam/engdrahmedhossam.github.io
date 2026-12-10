@@ -278,7 +278,7 @@ html[data-theme="dark"] .dock button.on{color:var(--violet-11)}
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(24,23,20,.42);z-index:40;animation:fadein 160ms var(--ease)}
 .sheet{position:fixed;inset-inline:0;bottom:0;z-index:41;max-width:430px;margin:0 auto;background:var(--sheetbg);
-  border-radius:var(--r4) var(--r4) 0 0;box-shadow:var(--sh3);max-height:90vh;overflow:auto;
+  border-radius:var(--r4) var(--r4) 0 0;box-shadow:var(--sh3);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   padding:var(--s3) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));animation:up 220ms var(--ease)}
 @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
 .sheet .grab{width:38px;height:4px;border-radius:99px;background:var(--soft2);margin:0 auto var(--s4)}
@@ -301,3 +301,17 @@ html[data-theme="dark"] .dock button.on{color:var(--violet-11)}
 
 /* denied */
 #denied{padding:var(--s7) var(--s5);text-align:center}
+
+/* swipe-to-reveal on the students list: the row itself never changes when closed */
+.swrow{position:relative;overflow:hidden;border-radius:var(--r3);margin-bottom:var(--s2);touch-action:pan-y}
+.swbody{position:relative;z-index:2;transition:transform var(--dur) var(--ease);will-change:transform;background:var(--card);border-radius:var(--r3)}
+.swbody .scard{margin-bottom:0}
+.swacts{position:absolute;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding:0 10px;z-index:1;border-radius:var(--r3)}
+.swacts.l{left:0;justify-content:flex-start}
+.swacts.r{right:0;justify-content:flex-end}
+.swrow[data-dir="l"] .swacts.r,.swrow[data-dir="r"] .swacts.l{display:none}
+.swbtn{border:0;border-radius:999px;padding:9px 12px;font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:var(--sh1)}
+.swbtn.ok{background:var(--ok-soft);color:var(--ok-tx)}
+.swbtn.danger{background:var(--danger-soft);color:var(--danger)}
+.swbtn.ghost{background:var(--brand-soft);color:var(--brand-tx)}
+.swbtn[disabled]{opacity:.55}
