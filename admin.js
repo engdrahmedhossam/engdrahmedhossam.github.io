@@ -1864,7 +1864,7 @@
     var card = document.createElement('div');
     card.id = 'pushCard';
     card.hidden = true;
-    card.style.cssText = 'margin:10px 0;padding:14px 16px;border-radius:18px;background:#0d1f33;color:#fff;box-shadow:0 10px 24px rgba(8,20,34,.18)';
+    card.style.cssText = 'margin:10px 0;padding:14px 16px;border-radius:18px;background:var(--card);color:var(--tx);box-shadow:var(--sh1)';
     card.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:6px">تشغيل الإشعارات</div>' +
       '<div style="font-size:12.5px;line-height:1.85;opacity:.85;margin-bottom:10px">هيوصلك على الموبايل حتى لو اللوحة مقفولة.</div>';
     var btn = document.createElement('button');
