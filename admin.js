@@ -237,6 +237,37 @@
     searchApply();
   }
 
+  /* the board must never count attempts from another quiz as if they were this one's.
+     rows that carry a quiz id are filtered to the quiz on screen. older rows carry no quiz
+     id at all; they stay under the oldest quiz so old submissions do not vanish, and the
+     count says so on screen. if no row carries a quiz id we cannot attribute anything and
+     the count says so instead of guessing. */
+  function oldestQuizId() {
+    var best = '', bestT = Infinity;
+    for (var i = 0; i < QUIZZES.length; i++) {
+      var t = Number(QUIZZES[i] && QUIZZES[i].from);
+      if (t && t < bestT) { bestT = t; best = QUIZZES[i].id; }
+    }
+    if (!best && QUIZZES.length) { best = QUIZZES[0].id; }
+    return best;
+  }
+  function rowsForQuiz() {
+    var tagged = 0;
+    for (var i = 0; i < ROWS.length; i++) {
+      var rq = ROWS[i] && ROWS[i].quiz;
+      if (rq != null && String(rq) !== '') { tagged++; }
+    }
+    if (!tagged) { return { rows: ROWS, scoped: false, legacy: 0 }; }
+    var oldest = String(oldestQuizId()), here = String(QUIZ), out = [], leg = 0;
+    for (var k = 0; k < ROWS.length; k++) {
+      var r = ROWS[k] || {};
+      var rid = (r.quiz == null) ? '' : String(r.quiz);
+      if (rid) { if (rid === here) { out.push(r); } continue; }
+      if (here === oldest) { out.push(r); leg++; }
+    }
+    return { rows: out, scoped: true, legacy: leg };
+  }
+
   function renderHero() {
     var box = $('heroCard'); if (!box) { return; }
     var m = META[QUIZ] || {};
@@ -250,7 +281,8 @@
       if ($('heroNew')) { $('heroNew').onclick = openCreate; }
       return;
     }
-    var own = ROWS.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var RQ = rowsForQuiz();
+    var own = RQ.rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
     var sub = own.filter(function (r) { return r.status === 'submitted'; }).length;
     var closed = !isOpen(q);
     var pct = own.length ? Math.round(sub * 100 / own.length) : 0;
@@ -262,7 +294,7 @@
       '<h2>' + esc(title) + '</h2>' +
       '<div class="facts">' + esc(m.sub || '') + (facts.length ? ((m.sub ? ' · ' : '') + esc(facts.join(' · '))) : '') + '</div></div>' +
       '<span class="chip ' + (closed ? 'warn' : 'ok') + '">' + (closed ? 'مقفول' : 'مفتوح') + '</span></div>' +
-      '<div class="row2"><div class="st"><b>' + sub + ' من ' + own.length + '</b><span>سلّموا من إجمالي المحاولات</span></div>' +
+      '<div class="row2"><div class="st"><b>' + (RQ.scoped ? (sub + ' من ' + own.length) : '—') + '</b><span>' + (RQ.scoped ? (RQ.legacy ? ('سلّموا من اللي بدأوا الكويز ده · منها ' + RQ.legacy + ' محاولة قديمة مش متسجلة بكويز') : 'سلّموا من إجمالي اللي بدأوا الكويز ده') : 'مش قادر أفصل محاولات الكويز ده') + '</span></div>' +
       '<div class="ring" style="--pct:' + pct + '"><i>' + pct + '%</i></div></div>' +
       '<div class="cta"><button class="btn full" id="heroNew" type="button">انشر كويز جديد</button></div></div>';
     if ($('heroNew')) { $('heroNew').onclick = openCreate; }
@@ -270,15 +302,16 @@
 
   function renderTiles() {
     var box = $('tiles'); if (!box) { return; }
-    var own = ROWS.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var RQ = rowsForQuiz();
+    var own = RQ.rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
     var sub = own.filter(function (r) { return r.status === 'submitted'; });
     var sum = 0, tot = 0;
     sub.forEach(function (r) { sum += Number(r.score) || 0; tot += Number(r.total) || 0; });
     var avg = sub.length ? (sum / sub.length) : 0;
     var per = tot && sub.length ? Math.round(tot / sub.length) : 15;
-    box.innerHTML = '<div class="tile"><span>الطلاب</span><b>' + own.length + '</b></div>' +
-      '<div class="tile"><span>المحاولات</span><b>' + sub.length + '<i> سلّموا</i></b></div>' +
-      '<div class="tile"><span>المتوسط</span><b>' + (sub.length ? (Math.round(avg * 10) / 10) : '—') + '<i>/' + per + '</i></b></div>';
+    box.innerHTML = '<div class="tile"><span>الطلاب</span><b>' + (RQ.scoped ? own.length : '—') + '</b></div>' +
+      '<div class="tile"><span>المحاولات</span><b>' + (RQ.scoped ? sub.length : '—') + '<i> سلّموا</i></b></div>' +
+      '<div class="tile"><span>المتوسط</span><b>' + (RQ.scoped && sub.length ? (Math.round(avg * 10) / 10) : '—') + '<i>/' + per + '</i></b></div>';
   }
 
   function renderStats() { renderHero(); renderTiles(); renderLive(); }
@@ -689,6 +722,7 @@
       if (!j || !j.ok || !j.list) { return; }
       QUIZZES = j.list;
       var ids = QUIZZES.map(function (q) { return q.id; });
+      if (!QUIZZES.length) { QUIZ = ''; lsd(QK); V = 0; renderQuizCards(); renderHero(); return; }
       if (!QUIZ || ids.indexOf(QUIZ) < 0) {
         var open = null;
         for (var i = 0; i < QUIZZES.length; i++) { if (isOpen(QUIZZES[i])) { open = QUIZZES[i]; } }
