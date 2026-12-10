@@ -357,7 +357,7 @@
 
   /* actions */
   document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b) return;
     var a = b.getAttribute('data-a'), act = b.getAttribute('data-act');
     if (act === 'allow') {
@@ -388,7 +388,8 @@
       return;
     }
     if (act === 'det') {
-      var card = b.closest('.card');
+      var card = b.closest('.arow') || b.closest('.card');
+      if (!card) { return; }
       var nx = card.nextElementSibling;
       if (detOpen === a) { detOpen = null; if (nx && nx.classList.contains('detrow')) nx.remove(); return; }
       detOpen = a;

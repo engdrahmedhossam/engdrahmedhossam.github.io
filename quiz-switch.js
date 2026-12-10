@@ -7,8 +7,17 @@
   function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsd(k) { try { localStorage.removeItem(k); } catch (e) {} }
-  var TOK = ls(K);
-  if (!TOK) { return; }
+  /* the panel no longer holds a key: the session comes from the Google sign-in in admin.js */
+  function tok() {
+    try {
+      if (window.QZ_ADMIN_SESS) { return window.QZ_ADMIN_SESS; }
+      var raw = sessionStorage.getItem('qz_admin_s') || '';
+      if (!raw) { return ''; }
+      var o = JSON.parse(raw);
+      return (o && o.s && Number(o.exp || 0) > Math.floor(Date.now() / 1000)) ? o.s : '';
+    } catch (e) { return ''; }
+  }
+  if (!tok()) { return; }
   var QUIZ = ls(QK);
   var MAP = {};
   try { MAP = JSON.parse(ls(MK) || '{}') || {}; } catch (e) { MAP = {}; }
@@ -61,8 +70,8 @@
   }
 
   function post(body) {
-    body.admin = TOK;
-    return fetch(window.QZ_EXEC, {
+    body.admin = tok();
+    return fetch(window.QZ_ADMIN_EXEC || window.QZ_EXEC, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body), redirect: 'follow', cache: 'no-store'
     }).then(function (r) { return r.json(); });
