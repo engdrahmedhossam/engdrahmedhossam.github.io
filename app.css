@@ -161,3 +161,10 @@ select.inp{font-weight:700}
 .myrq{color:#7FB0F5;font-size:12px;margin-bottom:3px}
 .myrok{color:#2ED8C0}
 .myrback{margin-top:20px;width:100%;padding:13px;border-radius:14px;border:1.5px solid #2A3E66;background:transparent;color:#9FB3D6;font-family:inherit;font-size:14px;font-weight:700}
+
+/* ---------- iPhone status bar / safe areas: the blue header reaches the top edge ---------- */
+body{overscroll-behavior-y:none}
+.hd{padding-top:env(safe-area-inset-top,0px)}
+.pg{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet{padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+#myResWrap{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
