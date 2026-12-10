@@ -396,8 +396,21 @@
     if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
     var esN = Number(d.essayN) || 0, esM = Number(d.essayMarked) || 0;
     var itemsN = (d.items || []).length, totN = Number(d.total) || itemsN, storedN = Number(d.score) || 0;
-    var h = '<div style="font-size:13px;font-weight:600">صح ' + d.right + ' · غلط ' + d.wrong + ' · لم يجب ' + d.blank + ' · من ' + itemsN + ' سؤال</div>';
-    h += '<div class="meta">الدرجة المسجّلة: ' + storedN + ' من ' + totN + (esN ? (' · مقالي ' + esN + ' اتصحح منهم ' + esM) : '') + '</div>';
+    var r0 = null;
+    for (var i0 = 0; i0 < ROWS.length; i0++) { if (String(ROWS[i0].attempt) === String(a)) { r0 = ROWS[i0]; break; } }
+    var h = '';
+    if (r0) {
+      h += '<div class="meta">' + esc(String(r0.name || '').trim() || 'بدون اسم') + ' · ' + esc(String(r0.group || '—')) + (progTxt(r0) ? (' · ' + esc(progTxt(r0))) : '') + '</div>';
+      var dv = [r0.devId, r0.dev, r0.devIp].filter(Boolean);
+      if (dv.length) { h += '<div class="dev">' + dv.map(function (x) { return '<span dir="ltr">' + esc(x) + '</span>'; }).join('') + '</div>'; }
+    }
+    h += '<div class="acts">' +
+      '<button class="btn sm sec" data-sa="resume" data-a="' + esc(a) + '" type="button">استكمال</button>' +
+      '<button class="btn sm sec" data-sa="allow" data-a="' + esc(a) + '" type="button">اسمح بمحاولة</button>' +
+      '<button class="btn sm danger" data-sa="unlock" data-a="' + esc(a) + '" type="button">افتح/حذف</button>' +
+      '</div>';
+    h += '<div style="font-size:13px;font-weight:600;margin-top:10px">صح ' + d.right + ' · غلط ' + d.wrong + ' · لم يجب ' + d.blank + ' · من ' + itemsN + ' سؤال</div>';
+    h += '<div class="meta">الدرجة المسجّلة: ' + storedN + ' من ' + totN + (esN ? (' · مقالي ' + esN + ' اتصحح منهم ' + esM) : '') + ((totN > itemsN) ? (' · ' + (totN - itemsN) + ' سؤال من الكويز الأصلي مش موجود في بنك الأسئلة الحالي، فمش ظاهر تحت') : '') + '</div>';
     (d.items || []).forEach(function (it) {
       if (String(it.t) === 'essay') {
         var pts = (typeof it.pts === 'number') ? it.pts : null;
@@ -419,6 +432,36 @@
     });
     h += '<div class="markrow" style="margin-top:12px"><button class="btn sec sm" id="detBack" type="button">اقفل التفاصيل</button></div>';
     box.innerHTML = h;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-sa]'), function (btn) {
+      var act = btn.getAttribute('data-sa'), at = btn.getAttribute('data-a');
+      if (act === 'unlock') {
+        if (btn.getAttribute('data-armed') === '1') {
+          btn.disabled = true; btn.textContent = '...';
+          api('adminUnlock', { attempt: at }).then(function (j) {
+            if (j && j.ok === false) { btn.disabled = false; btn.textContent = 'افتح/حذف'; alert('مش قادر: ' + ((j && j.error) || 'حاول تاني')); return; }
+            OPEN_DET = ''; V = 0; tick(true);
+          }).catch(function () { btn.disabled = false; btn.textContent = 'افتح/حذف'; alert('مشكلة في الاتصال.'); });
+          return;
+        }
+        btn.setAttribute('data-armed', '1'); btn.textContent = 'متأكد؟';
+        setTimeout(function () { if (btn.getAttribute('data-armed') === '1') { btn.setAttribute('data-armed', ''); btn.textContent = 'افتح/حذف'; } }, 8000);
+        return;
+      }
+      if (act === 'allow') {
+        btn.disabled = true; btn.textContent = '...';
+        api('adminAllow', { attempt: at }).then(function () { V = 0; tick(true); }).catch(function () { btn.disabled = false; btn.textContent = 'اسمح بمحاولة'; alert('مشكلة في الاتصال.'); });
+        return;
+      }
+      if (act === 'resume') {
+        btn.disabled = true; btn.textContent = '...';
+        api('adminResume', { attempt: at }).then(function (j) {
+          btn.disabled = false;
+          btn.textContent = (j && j.ok) ? ('تم — ' + Math.round(j.remain / 60) + ' د') : ((j && j.error) || 'مش متاح');
+          V = 0; tick(true);
+        }).catch(function () { btn.disabled = false; btn.textContent = 'خطأ'; });
+        return;
+      }
+    });
     var back = box.querySelector('#detBack');
     if (back) { back.onclick = function () { OPEN_DET = ''; box.remove(); }; }
     Array.prototype.forEach.call(box.querySelectorAll('button[data-essay]'), function (btn) {
@@ -477,8 +520,11 @@
         '<div class="ava ' + (st === 'submitted' ? 'ok' : '') + '">' + esc(initials(r.name)) + '</div>' +
         '<div class="mid"><div class="nm"><b>' + esc(String(r.name || '').trim() || 'بدون اسم') + '</b>' +
         '<span class="chip ' + lb[1] + '">' + lb[0] + '</span>' +
+        (r.carry ? '<span class="chip warn">من الكويز السابق</span>' : '') +
+        (r.cheat ? '<span class="chip danger">غش محتمل</span>' : '') +
         (Number(r.essayN) > (Number(r.essayMarked) || 0) ? '<span class="chip brand">مقالي</span>' : '') + '</div>' +
-        '<div class="mt">' + esc(String(r.group || '—') + (progTxt(r) ? (' · ' + progTxt(r)) : '')) + '</div></div>' + end + '</button>';
+        '<div class="mt">' + esc(String(r.group || '—') + (progTxt(r) ? (' · ' + progTxt(r)) : '')) + '</div>' +
+        ((st !== 'submitted' && (r.devId || r.dev || r.devIp)) ? ('<div class="dev">' + (r.devId ? '<span dir="ltr">' + esc(r.devId) + '</span>' : '') + (r.dev ? '<span dir="ltr">' + esc(r.dev) + '</span>' : '') + (r.devIp ? '<span dir="ltr">' + esc(r.devIp) + '</span>' : '') + '</div>') : '') + '</div>' + end + '</button>';
     }).join('');
   }
 
