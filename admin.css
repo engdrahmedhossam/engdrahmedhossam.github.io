@@ -372,3 +372,16 @@ details.more[open] summary{margin-bottom:var(--s3)}
 .cfcard .cfr .btn.sec:active{background:var(--soft)}
 .cfcard .cfr .btn.danger{background:var(--danger);color:var(--on-danger);box-shadow:none}
 .cfcard .cfr .btn.danger:active{box-shadow:none}
+
+/* ---------- loading skeletons: shapes that follow the real content, never a bare spinner ---------- */
+.sk{position:relative;overflow:hidden;background:rgba(126,208,216,.10);border-radius:9px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(126,208,216,.20),transparent);animation:shimmer 1.5s infinite}
+html[data-theme="light"] .sk{background:rgba(10,58,66,.07)}
+html[data-theme="light"] .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+.sk.circle{border-radius:50%}
+.sk.pill{border-radius:99px}
+.skrow{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh1);padding:var(--s3) var(--s4);margin-bottom:var(--s2);display:flex;align-items:center;gap:var(--s3)}
+.skq{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh1);padding:var(--s3) var(--s4) var(--s4);margin-bottom:var(--s2)}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
