@@ -15,14 +15,15 @@
     SESS = String(s || '');
     SESS_EXP = Number(exp) || 0;
     try {
-      if (SESS) { sessionStorage.setItem(SESS_STORE, JSON.stringify({ s: SESS, exp: SESS_EXP })); }
-      else { sessionStorage.removeItem(SESS_STORE); }
+      if (SESS) { localStorage.setItem(SESS_STORE, JSON.stringify({ s: SESS, exp: SESS_EXP })); }
+      else { localStorage.removeItem(SESS_STORE); }
+      try { sessionStorage.removeItem(SESS_STORE); } catch (eM) {}
     } catch (e) {}
     try { window.QZ_ADMIN_SESS = SESS; } catch (e2) {}
   }
   (function sessRead() {
     try {
-      var raw = sessionStorage.getItem(SESS_STORE) || '';
+      var raw = localStorage.getItem(SESS_STORE) || '';
       if (!raw) { return; }
       var o = JSON.parse(raw);
       if (o && o.s && Number(o.exp || 0) > Math.floor(Date.now() / 1000)) { sessSave(o.s, o.exp); }
@@ -108,11 +109,15 @@
       google.accounts.id.initialize({
         client_id: CLIENT_ID,
         callback: function (resp) { doLogin(resp && resp.credential); },
-        auto_select: false,
+        auto_select: true,
+        cancel_on_tap_outside: true,
         cancel_on_tap_outside: true
       });
       g.innerHTML = '';
       google.accounts.id.renderButton(g, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ar', width: 260 });
+      var stale = '';
+      try { stale = localStorage.getItem(SESS_STORE) || ''; } catch (eS) {}
+      if (stale && !SESS) { try { google.accounts.id.prompt(); } catch (eP) {} }
       g.setAttribute('data-ready', '1');
     } catch (e) {}
   }
@@ -331,6 +336,7 @@
   }
 
   function load() {
+    if (!SESS) { var nb0 = $('net'); if (nb0) { nb0.style.display = 'none'; nb0.textContent = ''; } return; }
     var now = Date.now();
     if (inflightAt) { if (now - inflightAt < 12000) return; fails++; inflightAt = 0; $('net').style.display = 'block'; $('net').textContent = 'الاتصال بطيء — بحاول تاني…'; return; }
     var my = ++reqSeq;
@@ -351,8 +357,7 @@
     }).catch(function () {
       if (my !== reqSeq) return;
       inflightAt = 0; fails++;
-      $('net').style.display = 'block';
-      $('net').textContent = 'مشكلة في الاتصال — بحاول تاني تلقائيًا…';
+      if (SESS) { $('net').style.display = 'block'; $('net').textContent = 'مشكلة في الاتصال — بحاول تاني تلقائيًا…'; }
     });
   }
 
