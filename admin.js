@@ -300,12 +300,14 @@
     var pct = own.length ? Math.round(sub * 100 / own.length) : 0;
     var facts = [];
     if (m.count) { facts.push(m.count + ' سؤال لكل طالب'); }
-    if (m.minutes) { facts.push(m.minutes + ' دقيقة'); }
+    if (Number(m.minutes) > 0) { facts.push('مدة الكويز ' + Number(m.minutes) + ' دقيقة'); }
+    else { facts.push('المدة مش متحددة — 10 دقايق افتراضي'); }
     if (m.chapter) { facts.push(m.chapter); }
     var h1 = '<div class="hero"><div class="top"><div style="flex:1;min-width:0">' +
       '<h2>' + esc(title) + '</h2>' +
       '<div class="facts">' + esc(m.sub || '') + (facts.length ? ((m.sub ? ' · ' : '') + esc(facts.join(' · '))) : '') + '</div></div>' +
-      '<span class="chip ' + (closed ? 'warn' : 'ok') + '">' + (closed ? 'مقفول' : 'مفتوح') + '</span></div>' +
+      '<span class="chip ' + (closed ? 'warn' : 'ok') + '">' + (closed ? 'مقفول' : 'مفتوح') + '</span>' +
+      (Number(m.minutes) > 0 ? '' : '<span class="chip warn">المدة مش متحددة</span>') + '</div>' +
       '<div class="row2"><div class="st"><b>' + (RQ.scoped ? (sub + ' من ' + own.length) : '—') + '</b><span>' + (RQ.scoped ? (RQ.legacy ? ('سلّموا من اللي بدأوا الكويز ده · منها ' + RQ.legacy + ' محاولة قديمة مش متسجلة بكويز') : 'سلّموا من إجمالي اللي بدأوا الكويز ده') : 'مش قادر أفصل محاولات الكويز ده') + '</span></div>' +
       '<div class="ring" style="--pct:' + pct + '"><i>' + pct + '%</i></div></div>' +
       '<div class="cta"><button class="btn full" id="heroEnter" type="button">اللي دخلوا الكويز · ' + (RQ.scoped ? own.length : 0) + '</button>' +
@@ -875,7 +877,8 @@
       if (m.__err) { facts.push('مش قادر أجيب تفاصيل الكويز — جرّب تحديث الصفحة'); }
       if (m.bank) { facts.push(m.bank + ' سؤال في البنك'); }
       if (m.count) { facts.push(m.count + ' لكل طالب'); }
-      if (m.minutes) { facts.push(m.minutes + ' دقيقة'); }
+      if (Number(m.minutes) > 0) { facts.push('مدة الكويز ' + Number(m.minutes) + ' دقيقة'); }
+    else { facts.push('المدة مش متحددة — 10 دقايق افتراضي'); }
       if (m.chapter) { facts.push(m.chapter); }
       var sel = (q.id === QUIZ);
       return '<article class="qcard' + (sel ? ' sel' : '') + '" data-q="' + esc(q.id) + '">' +
@@ -1086,7 +1089,7 @@
       '<div class="srow" style="padding-bottom:0"><div class="k"><b>إعدادات الكويز</b><span id="qmHint">الأسئلة لكل طالب والمدة والمادة — تتعدل في أي وقت، مفتوح أو مقفول</span></div></div>' +
       '<div class="row2" style="margin-top:8px">' +
       '<div class="field"><label for="qmPer">الأسئلة لكل طالب</label><input type="text" inputmode="numeric" id="qmPer" placeholder="15"></div>' +
-      '<div class="field"><label for="qmMin">المدة (دقيقة)</label><input type="text" inputmode="numeric" id="qmMin" placeholder="20"></div></div>' +
+      '<div class="field"><label for="qmMin">مدة الكويز (بالدقايق)</label><input type="text" inputmode="numeric" id="qmMin" placeholder="20"></div></div>' +
       '<div class="field" style="margin-top:8px"><label for="qmCh">المادة / الفصل</label><input type="text" id="qmCh" placeholder="مثال: الكتاب كله"></div>' +
       '<button class="btn sec full" id="qmSave" type="button">احفظ الإعدادات</button>' +
       '<div class="msg" id="qmMsg"></div>' +
@@ -1117,8 +1120,8 @@
       if ($('qmCh') && d) { $('qmCh').value = d.chapter || ''; }
       if ($('qmHint')) {
         $('qmHint').textContent = qmState.bank
-          ? ('البنك فيه ' + qmState.bank + ' سؤال — الأسئلة لكل طالب من 5 لـ ' + Math.min(50, qmState.bank) + '، والمدة من دقيقة لـ 240')
-          : 'الأسئلة لكل طالب من 5 لـ 50، والمدة من دقيقة لـ 240';
+          ? ('البنك فيه ' + qmState.bank + ' سؤال — الأسئلة لكل طالب من 5 لـ ' + Math.min(50, qmState.bank) + '، ومدة الكويز من دقيقة لـ 240. المدة اللي بتكتبها هي اللي الطالب هيشوفها على العدّاد.')
+          : 'الأسئلة لكل طالب من 5 لـ 50، ومدة الكويز من دقيقة لـ 240. المدة اللي بتكتبها هي اللي الطالب هيشوفها على العدّاد.';
       }
       qmSay(qmState.warn, !!qmState.warn);
     }
