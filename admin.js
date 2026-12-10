@@ -148,6 +148,14 @@
   var QUIZ = ls(QK), QUIZZES = [], META = {}, ROWS = [], FILTER = 'all', OPEN_DET = '', DET = {};
   var V = 0, SEQ = 0, INFLIGHT = 0, SEEN = null, BAD = 0;
 
+  /* per-attempt card state that has to survive every repaint of the board */
+  var SA = {};
+  function sa(a) {
+    var k = String(a);
+    if (!SA[k]) { SA[k] = { armed: '', busy: '', note: '', bad: 0, wrongs: 0, armT: 0, noteT: 0 }; }
+    return SA[k];
+  }
+
   /* ---------- nav ---------- */
   function setNav(name) {
     Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) {
@@ -166,7 +174,7 @@
   });
 
   /* ---------- rows: live board ---------- */
-  var LBL = { active: ['يحل الآن', 'brand'], submitted: ['سلّم', 'ok'], locked: ['اتقفل', 'warn'], expired: ['انتهى الوقت', 'warn'], blocked: ['موقوف', 'danger'], allowed: ['مسموح', 'brand'] };
+  var LBL = { active: ['يحل الآن', 'brand'], submitted: ['سلّم', 'ok'], locked: ['اتقفل', 'warn'], expired: ['انتهى الوقت', 'warn'], blocked: ['محظور', 'danger'], allowed: ['مسموح', 'brand'], stopped: ['موقوف', 'danger'] };
   function stateOf(r) {
     if (r.status === 'submitted') { return 'submitted'; }
     if (r.status === 'active') { return 'active'; }
@@ -174,7 +182,7 @@
   }
   var OL = ['أ', 'ب', 'ج', 'د', 'هـ'];
   function progTxt(r) {
-    if (r.status === 'locked') {
+    if (r.status === 'locked' || r.status === 'stopped') {
       if (!r.prog || !r.prog.cur) { return 'اتقفل قبل ما نسجّل التقدّم'; }
       var l = 'وقف عند سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
       if (Number(r.prog.sel) >= 0) { l += ' · اختار ' + (OL[r.prog.sel] || ''); }
@@ -198,7 +206,7 @@
 
   function rowHtml(r) {
     var st = stateOf(r);
-    var lb = st === 'submitted' ? LBL.submitted : (st === 'active' ? LBL.active : ['خرج', 'warn']);
+    var lb = LBL[r.status] || (st === 'submitted' ? LBL.submitted : (st === 'active' ? LBL.active : ['خرج', 'warn']));
     var score = st === 'submitted' ? ('<div class="end"><b>' + esc(r.score) + '<small>/' + esc(r.total) + '</small></b><span>' + hm(r.at || r.end) + '</span></div>') : '';
     var bar = '';
     if (st === 'active' && r.prog && r.prog.cur) {
@@ -220,7 +228,7 @@
   }
 
   function renderLive() {
-    var rows = ROWS.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; });
+    var rows = ROWS.filter(function (r) { return r.status !== 'blocked'; });
     var box = $('liveList'); if (!box) { return; }
     box.innerHTML = rows.length
       ? '<div class="list">' + rows.map(rowHtml).join('') + '</div>'
@@ -244,7 +252,7 @@
     }
     var own = ROWS.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
     var sub = own.filter(function (r) { return r.status === 'submitted'; }).length;
-    var closed = (q && typeof q.closed === 'boolean') ? q.closed : !(q && q.live);
+    var closed = !isOpen(q);
     var pct = own.length ? Math.round(sub * 100 / own.length) : 0;
     var facts = [];
     if (m.count) { facts.push(m.count + ' سؤال لكل طالب'); }
@@ -278,6 +286,11 @@
   function applyRows(d, fromCache) {
     var rows = (d.rows || []);
     ROWS = rows;
+    var keepDet = null;
+    if (OPEN_DET) {
+      var kd = document.querySelector("div[data-det='" + OPEN_DET + "']");
+      if (kd && kd.parentNode) { keepDet = kd; kd.parentNode.removeChild(kd); }
+    }
     renderStats();
     var lu = $('lastup'); if (lu) { lu.textContent = d.now ? ('آخر تحديث ' + t(d.now)) : ''; }
     if (!fromCache) {
@@ -286,7 +299,11 @@
       var fresh = newRows(rows);
       if (fresh.length) { beep(); banner(fresh); }
     }
-    if (OPEN_DET) { restoreDet(); }
+    if (OPEN_DET) {
+      var kcard = document.querySelector(".lrow[data-a='" + OPEN_DET + "']");
+      if (keepDet && kcard && kcard.parentNode) { kcard.parentNode.insertBefore(keepDet, kcard.nextSibling); fillDet(OPEN_DET); }
+      else if (keepDet) { OPEN_DET = ''; }
+    }
   }
   function newRows(rows) {
     if (!SEEN) { SEEN = {}; rows.forEach(function (r) { SEEN[r.attempt] = 1; }); return []; }
@@ -399,16 +416,129 @@
     api('adminWrongs', { attempt: a }).then(function (d) { DET[a] = d; fillDet(a); }).catch(function () { DET[a] = { ok: false }; fillDet(a); });
   });
 
+  function detSig(a, r0, d, S) {
+    var it = (d && d.items) || [];
+    var p = [a, r0.status, r0.name, r0.group, r0.score, r0.total, r0.started, r0.finished, r0.why, r0.resumeUntil, r0.note,
+      progTxt(r0), r0.devId, r0.dev, r0.devIp, d.right, d.wrong, d.blank, d.total, d.score, d.essayN, d.essayMarked, it.length,
+      S.armed, S.busy, S.wrongs, S.note, S.bad];
+    for (var i = 0; i < it.length; i++) { p.push(it[i].n, it[i].t, it[i].pts); }
+    return p.join('\u0001');
+  }
+  function saBtn(label, cls, act, a, extra) {
+    var t2 = String(label == null ? '' : label).trim();
+    if (!t2) { t2 = 'إجراء'; }
+    return '<button class="btn sm' + (cls ? (' ' + cls) : '') + '" data-sa="' + act + '" data-a="' + esc(a) + '"' + (extra || '') +
+      ' style="flex:1 1 0;min-width:0" type="button">' + esc(t2) + '</button>';
+  }
+  function saRow(inner) { return '<div class="acts" style="display:flex;gap:6px;margin-top:8px">' + inner + '</div>'; }
+  function saHint(t2) { return '<div class="meta" style="margin-top:6px;font-size:11.5px;line-height:1.8">' + esc(t2) + '</div>'; }
+  function toast(msg, bad) {
+    var el = document.getElementById('saToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'saToast';
+      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:9998;padding:11px 14px;border-radius:14px;' +
+        'font-size:12.5px;line-height:1.7;box-shadow:0 12px 30px -18px rgba(0,0,0,.5);background:#101014;color:#fff;text-align:center';
+      document.body.appendChild(el);
+    }
+    el.textContent = String(msg || '');
+    el.style.background = bad ? '#8c1d18' : '#101014';
+    el.hidden = false;
+    clearTimeout(window.__saToastT);
+    window.__saToastT = setTimeout(function () { el.hidden = true; }, 7000);
+  }
+  function saSay(a, msg, bad) {
+    var S = sa(a);
+    S.note = String(msg || ''); S.bad = bad ? 1 : 0;
+    clearTimeout(S.noteT);
+    if (S.note) {
+      S.noteT = setTimeout(function () { var Q = sa(a); Q.note = ''; Q.bad = 0; fillDet(a); }, 9000);
+    }
+    fillDet(a);
+  }
+  var SA_ERR = {
+    submitted: 'الطالب سلّم — مفيش استكمال. لو لازم يبدأ من الأول، استخدم حذف المحاولة.',
+    active: 'الطالب بيحل دلوقتي — استكمال مش متاح.',
+    not_found: 'المحاولة مش موجودة — حدّث الصفحة.',
+    'مش محاولة موقوفة': 'اسمح بمحاولة بيشتغل على المحاولة الموقوفة بس.',
+    device: 'الجهاز مش مربوط باللوحة — ادخل من تليفونك.'
+  };
+  function saAct(a, act) {
+    var S = sa(a);
+    if (act === 'wrongs') { S.wrongs = S.wrongs ? 0 : 1; fillDet(a); return; }
+    if (S.busy) { return; }
+    var armKey = (act === 'stop' || act === 'unlock') ? act : '';
+    if (armKey) {
+      if (S.armed !== armKey) {
+        S.armed = armKey;
+        clearTimeout(S.armT);
+        S.armT = setTimeout(function () { var Q = sa(a); if (Q.armed) { Q.armed = ''; fillDet(a); } }, 8000);
+        fillDet(a);
+        return;
+      }
+      S.armed = ''; clearTimeout(S.armT);
+    }
+    var call = '', body = null;
+    if (act === 'stop') { call = 'adminStop'; body = { attempt: a, stop: true }; }
+    else if (act === 'unstop') { call = 'adminStop'; body = { attempt: a, stop: false }; }
+    else if (act === 'resume') { call = 'adminResume'; body = { attempt: a }; }
+    else if (act === 'allow') { call = 'adminAllow'; body = { attempt: a }; }
+    else if (act === 'unlock') { call = 'adminUnlock'; body = { attempt: a }; }
+    if (!call) { return; }
+    S.busy = act; fillDet(a);
+    api(call, body).then(function (j) {
+      S.busy = '';
+      if (j && j.ok === false) {
+        var e = String((j && j.error) || '');
+        saSay(a, SA_ERR[e] || ('مش قادر: ' + (e || 'حاول تاني')), 1);
+        V = 0; tick(true);
+        return;
+      }
+      DET[a] = null;
+      if (act === 'stop') {
+        if (j && j.changed === false) { saSay(a, 'المحاولة كانت موقوفة خلاص.', 0); }
+        else { saSay(a, 'اتوقفت المحاولة — تقدر ترفع الإيقاف من نفس الزرار.', 0); }
+      } else if (act === 'unstop') {
+        saSay(a, 'اترفع الإيقاف' + (j && j.until ? (' لحد ' + hm(j.until)) : '') + ' — يدخل بنفس الاسم ويكمّل من نفس السؤال.', 0);
+      } else if (act === 'resume') {
+        saSay(a, 'فتحناله ' + Math.max(1, Math.round(Number((j && j.remain) || 0) / 60)) + ' دقيقة — يدخل بنفس الاسم ويكمّل من نفس السؤال.', 0);
+      } else if (act === 'allow') {
+        saSay(a, 'مسموح — المحاولة اتفتحت للطالب.', 0);
+      } else if (act === 'unlock') {
+        var bx = document.querySelector("div[data-det='" + a + "']");
+        if (bx && bx.parentNode) { bx.parentNode.removeChild(bx); }
+        if (String(OPEN_DET) === String(a)) { OPEN_DET = ''; }
+        toast('اتحذفت المحاولة — موجودة في تاب المحذوفين.', 0);
+      }
+      V = 0; tick(true);
+    }).catch(function () {
+      S.busy = '';
+      saSay(a, 'مشكلة في الاتصال.', 1);
+    });
+  }
   function fillDet(a) {
+    if (!a) { return; }
     var box = document.querySelector("div[data-det='" + a + "']");
     if (!box) { return; }
     var d = DET[a];
-    if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
+    if (!d) {
+      if (box.getAttribute('data-filled') !== 'loading') { box.innerHTML = '<div class="meta">جارٍ التحميل…</div>'; box.setAttribute('data-filled', 'loading'); }
+      if (box.getAttribute('data-req') !== '1') {
+        box.setAttribute('data-req', '1');
+        api('adminWrongs', { attempt: a }).then(function (dd) { DET[a] = dd; fillDet(a); })
+          .catch(function () { DET[a] = { ok: false }; fillDet(a); });
+      }
+      return;
+    }
+    if (!d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
     var esN = Number(d.essayN) || 0, esM = Number(d.essayMarked) || 0;
     var itemsN = (d.items || []).length, totN = Number(d.total) || itemsN, storedN = Number(d.score) || 0;
     var r0 = null;
     for (var i0 = 0; i0 < ROWS.length; i0++) { if (String(ROWS[i0].attempt) === String(a)) { r0 = ROWS[i0]; break; } }
     r0 = r0 || {};
+    var S = sa(a);
+    var sig = detSig(a, r0, d, S);
+    if (box.getAttribute('data-filled') === '1' && box.getAttribute('data-sig') === sig) { return; }
     var lbx = LBL[r0.status] || ['—', 'warn'];
     var scoreTxt = (r0.status === 'submitted') ? (String(r0.score) + ' / ' + String(r0.total)) : '—';
     var noteTxt = String(r0.why || '').trim();
@@ -432,15 +562,35 @@
       '</div>';
     var dv = [r0.devId, r0.dev, r0.devIp].filter(Boolean);
     if (dv.length) { h += '<div class="dev">' + dv.map(function (x) { return '<span dir="ltr">' + esc(x) + '</span>'; }).join(' · ') + '</div>'; }
-    h += '<div class="acts">' +
-      '<button class="btn sm danger" data-sa="unlock" data-a="' + esc(a) + '" type="button">فتح/احذف</button>' +
-      '<button class="btn sm sec" data-sa="wrongs" data-a="' + esc(a) + '" type="button">الأخطاء</button>' +
-      '<button class="btn sm sec" data-sa="resume" data-a="' + esc(a) + '" type="button">استكمال</button>' +
-      '</div>';
-    h += '<div class="acts" style="margin-top:6px">' +
-      '<button class="btn sm sec" data-sa="allow" data-a="' + esc(a) + '" type="button">اسمح بمحاولة</button>' +
-      '</div>';
-    h += '<div id="detItems">';
+    var st2 = String(r0.status || '');
+    var dis = S.busy ? ' disabled' : '';
+    var armStop = (S.armed === 'stop'), armDel = (S.armed === 'unlock');
+    if (st2 === 'submitted') {
+      h += saRow(saBtn(armDel ? 'متأكد؟' : 'حذف المحاولة', 'danger', 'unlock', a, (armDel ? ' data-armed="1"' : '') + dis));
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a));
+      h += saHint('حذف المحاولة بيحوّلها لتاب المحذوفين — بعدها الطالب يبدأ من الأول.');
+    } else if (st2 === 'active') {
+      h += saRow(saBtn(armStop ? 'متأكد؟' : 'إيقاف المحاولة', 'danger', 'stop', a, (armStop ? ' data-armed="1"' : '') + dis));
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a) + saBtn(armDel ? 'متأكد؟' : 'فتح/احذف', armDel ? 'danger' : 'ghost', 'unlock', a, armDel ? ' data-armed="1"' : ''));
+      h += saHint('إيقاف المحاولة بيمنعه يكمّل دلوقتي — وترفع الإيقاف في أي وقت من نفس المكان.');
+    } else if (st2 === 'stopped') {
+      h += saRow(saBtn('رفع الإيقاف', '', 'unstop', a, dis));
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a) + saBtn(armDel ? 'متأكد؟' : 'فتح/احذف', armDel ? 'danger' : 'ghost', 'unlock', a, armDel ? ' data-armed="1"' : ''));
+      h += saHint('رفع الإيقاف بيرجّع المحاولة ويفتح له الاستكمال — يدخل بنفس الاسم ويكمّل من نفس السؤال.');
+    } else if (st2 === 'blocked') {
+      h += saRow(saBtn('اسمح بمحاولة', '', 'allow', a, dis));
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a));
+      h += saHint('اسمح بمحاولة بيشتغل على المحاولة الموقوفة بس.');
+    } else {
+      h += saRow(saBtn('استكمال', '', 'resume', a, dis));
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a) + saBtn(armDel ? 'متأكد؟' : 'فتح/احذف', armDel ? 'danger' : 'ghost', 'unlock', a, armDel ? ' data-armed="1"' : ''));
+      h += saHint('استكمال بيفتح له وقت يكمّل فيه من نفس السؤال — الطالب يدخل بنفس الاسم.');
+    }
+    if (armStop) { h += saHint('دوس «متأكد؟» تاني عشان توقف المحاولة.'); }
+    else if (armDel) { h += saHint('دوس «متأكد؟» تاني عشان تحذف المحاولة نهائيًا.'); }
+    if (S.busy) { h += '<div class="msg" style="margin-top:6px">بيتنفّذ…</div>'; }
+    if (S.note) { h += '<div class="msg' + (S.bad ? ' bad' : ' ok') + '" style="margin-top:6px">' + esc(S.note) + '</div>'; }
+    h += '<div id="detItems"' + (S.wrongs ? '' : ' style="display:none"') + '>';
     h += '<div style="font-size:13px;font-weight:600;margin-top:10px">صح ' + d.right + ' · غلط ' + d.wrong + ' · لم يجب ' + d.blank + ' · من ' + itemsN + ' سؤال</div>';
     h += '<div class="meta">الدرجة المسجّلة: ' + storedN + ' من ' + totN + (esN ? (' · مقالي ' + esN + ' اتصحح منهم ' + esM) : '') + ((totN > itemsN) ? (' · ' + (totN - itemsN) + ' سؤال من الكويز الأصلي مش موجود في بنك الأسئلة الحالي، فمش ظاهر تحت') : '') + '</div>';
     (d.items || []).forEach(function (it) {
@@ -465,40 +615,10 @@
     h += '</div>';
     h += '<div class="markrow" style="margin-top:12px"><button class="btn sec sm" id="detBack" type="button">اقفل التفاصيل</button></div>';
     box.innerHTML = h;
+    box.setAttribute('data-filled', '1');
+    box.setAttribute('data-sig', sig);
     Array.prototype.forEach.call(box.querySelectorAll('button[data-sa]'), function (btn) {
-      var act = btn.getAttribute('data-sa'), at = btn.getAttribute('data-a');
-      if (act === 'unlock') {
-        if (btn.getAttribute('data-armed') === '1') {
-          btn.disabled = true; btn.textContent = '...';
-          api('adminUnlock', { attempt: at }).then(function (j) {
-            if (j && j.ok === false) { btn.disabled = false; btn.textContent = 'افتح/حذف'; alert('مش قادر: ' + ((j && j.error) || 'حاول تاني')); return; }
-            OPEN_DET = ''; V = 0; tick(true);
-          }).catch(function () { btn.disabled = false; btn.textContent = 'افتح/حذف'; alert('مشكلة في الاتصال.'); });
-          return;
-        }
-        btn.setAttribute('data-armed', '1'); btn.textContent = 'متأكد؟';
-        setTimeout(function () { if (btn.getAttribute('data-armed') === '1') { btn.setAttribute('data-armed', ''); btn.textContent = 'افتح/حذف'; } }, 8000);
-        return;
-      }
-      if (act === 'wrongs') {
-        var it = document.getElementById('detItems');
-        if (it) { it.style.display = (it.style.display === 'none') ? '' : 'none'; }
-        return;
-      }
-      if (act === 'allow') {
-        btn.disabled = true; btn.textContent = '...';
-        api('adminAllow', { attempt: at }).then(function () { V = 0; tick(true); }).catch(function () { btn.disabled = false; btn.textContent = 'اسمح بمحاولة'; alert('مشكلة في الاتصال.'); });
-        return;
-      }
-      if (act === 'resume') {
-        btn.disabled = true; btn.textContent = '...';
-        api('adminResume', { attempt: at }).then(function (j) {
-          btn.disabled = false;
-          btn.textContent = (j && j.ok) ? ('تم — ' + Math.round(j.remain / 60) + ' د') : ((j && j.error) || 'مش متاح');
-          V = 0; tick(true);
-        }).catch(function () { btn.disabled = false; btn.textContent = 'خطأ'; });
-        return;
-      }
+      btn.onclick = function () { saAct(a, btn.getAttribute('data-sa')); };
     });
     var back = box.querySelector('#detBack');
     if (back) { back.onclick = function () { OPEN_DET = ''; box.remove(); }; }
@@ -529,7 +649,7 @@
   /* ---------- students ---------- */
   function renderStudents() {
     var box = $('studentsList'); if (!box) { return; }
-    var all = ROWS.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; });
+    var all = ROWS.filter(function (r) { return r.status !== 'blocked'; });
     var sub = all.filter(function (r) { return r.status === 'submitted'; });
     var act = all.filter(function (r) { return r.status === 'active'; });
     var left = all.filter(function (r) { return r.status !== 'submitted' && r.status !== 'active'; });
@@ -552,7 +672,7 @@
     }
     box.innerHTML = rows.map(function (r) {
       var st = stateOf(r);
-      var lb = st === 'submitted' ? LBL.submitted : (st === 'active' ? LBL.active : ['خرج', 'warn']);
+      var lb = LBL[r.status] || (st === 'submitted' ? LBL.submitted : (st === 'active' ? LBL.active : ['خرج', 'warn']));
       var end = st === 'submitted' ? ('<div class="end"><b>' + esc(r.score) + '<small>/' + esc(r.total) + '</small></b><span>' + hm(r.at || r.end) + '</span></div>') : '';
       return '<button class="scard" data-a="' + esc(r.attempt) + '" data-act="det" type="button">' +
         '<div class="ava ' + (st === 'submitted' ? 'ok' : '') + '">' + esc(initials(r.name)) + '</div>' +
@@ -567,7 +687,13 @@
   }
 
   /* ---------- quizzes ---------- */
-  function isOpen(q) { return (typeof q.closed === 'boolean') ? !q.closed : !!q.live; }
+  function isOpen(q) {
+    if (!q) { return false; }
+    var c = q.closed;
+    if (typeof c === 'string') { return !(c === 'true' || c === '1'); }
+    if (typeof c === 'boolean') { return !c; }
+    return !!q.live;
+  }
   function qById(id) { for (var i = 0; i < QUIZZES.length; i++) { if (QUIZZES[i].id === id) { return QUIZZES[i]; } } return null; }
 
   function loadQuizzes() {
@@ -631,18 +757,52 @@
       };
     });
   }
-  function toggleQuiz(id, btn) {
+  function qErrText(r) {
+    var e = String((r && r.error) || '');
+    var map = {
+      auth: 'الجلسة خلصت — سجّل دخول تاني.',
+      device: 'الجهاز مش مربوط باللوحة.',
+      not_found: 'الكويز مش موجود.',
+      server: 'مشكلة في السيرفر — جرّب تاني.'
+    };
+    return map[e] || ('مش قادر: ' + (e || 'حاول تاني'));
+  }
+  /* the button asks the server, then re-reads the quiz list and lets THAT decide the badge.
+     a failed or unconfirmed press leaves the card exactly as it was and says so in Arabic. */
+  function toggleQuiz(id, btn, done) {
     var q = qById(id); if (!q) { return; }
     var want = !isOpen(q);
     if (!confirm(want ? ('تفتح كويز «' + (q.title || id) + '» للطلاب؟') : ('تقفل كويز «' + (q.title || id) + '»؟ الطلبة مش هيقدروا يدخلوه بعد كده، والنتايج تفضل زي ما هي.'))) { return; }
-    var lbl = btn.textContent;
-    btn.disabled = true; btn.textContent = 'بحفظ…';
-    api('adminClose', { on: !want, quizId: id }).then(function (r) {
-      btn.disabled = false;
-      if (!r || !r.ok) { btn.textContent = lbl; alert('مش قادر: ' + ((r && r.error) || 'حاول تاني')); return; }
-      q.closed = !want; if (r.closed !== undefined) { q.closed = !!r.closed; }
-      renderQuizCards(); renderHero(); V = 0; tick(true);
-    }).catch(function () { btn.disabled = false; btn.textContent = lbl; alert('مشكلة في الاتصال.'); });
+    var lbl = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'بحفظ…'; }
+    function back() { if (btn) { btn.disabled = false; btn.textContent = lbl; } }
+    api('adminClose', { on: !want, quiz: id, quizId: id }).then(function (r) {
+      if (!r || r.ok === false) {
+        back();
+        var why = qErrText(r);
+        toast(why, 1);
+        if (done) { done(false, why); }
+        return;
+      }
+      api('quizzes').then(function (j) {
+        if (j && j.ok && j.list) { QUIZZES = j.list; }
+        var now = qById(id);
+        var okNow = !!now && (isOpen(now) === want);
+        back();
+        renderQuizCards(); renderHero(); V = 0; tick(true);
+        if (okNow) { toast(want ? 'اتفتح الكويز للطلاب.' : 'اتقفل الكويز.', 0); }
+        else { toast('السيرفر ما أكّدش التغيير على الكويز ده — الحالة زي ما هي.', 1); }
+        if (done) { done(okNow, okNow ? '' : 'السيرفر ما أكّدش التغيير على الكويز ده.'); }
+      }).catch(function () {
+        back();
+        toast('مش قادر أتأكد من حالة الكويز — جرّب تحديث الصفحة.', 1);
+        if (done) { done(false, 'مش قادر أتأكد من حالة الكويز.'); }
+      });
+    }).catch(function () {
+      back();
+      toast('مشكلة في الاتصال — الحالة زي ما هي.', 1);
+      if (done) { done(false, 'مشكلة في الاتصال.'); }
+    });
   }
 
   /* ---------- quiz settings sheet ---------- */
@@ -734,7 +894,14 @@
       }).catch(function () { b.disabled = false; b.textContent = 'احفظ الإعدادات'; qmSay('مشكلة في الاتصال.', true); });
     };
 
-    $('qToggle').onclick = function () { var b = this; toggleQuiz(id, b); setTimeout(function () { closeSheet(); }, 600); };
+    $('qToggle').onclick = function () {
+      var b = this;
+      toggleQuiz(id, b, function (okNow, why) {
+        if (okNow) { setTimeout(function () { closeSheet(); }, 450); return; }
+        if ($('qMsg')) { $('qMsg').textContent = why || 'التغيير ما اتأكدش.'; $('qMsg').className = 'msg bad'; }
+        if (b) { b.textContent = isOpen(qById(id)) ? 'اقفل' : 'افتح'; }
+      });
+    };
     $('qRename').onclick = function () {
       var t = ($('qName').value || '').replace(/\s+/g, ' ').trim();
       if (t.length < 2) { $('qMsg').textContent = 'الاسم قصير أوي.'; return; }
@@ -1085,7 +1252,7 @@
         api('quizzes').then(function (qj) {
           if (qj && qj.ok && qj.liveId) {
             ls(QK, qj.liveId);
-            return api('adminClose', { on: false, quiz: qj.liveId }).then(function () { setTimeout(function () { location.reload(); }, 600); })
+            return api('adminClose', { on: false, quiz: qj.liveId, quizId: qj.liveId }).then(function () { setTimeout(function () { location.reload(); }, 600); })
               .catch(function () { setTimeout(function () { location.reload(); }, 600); });
           }
           setTimeout(function () { location.reload(); }, 600);
