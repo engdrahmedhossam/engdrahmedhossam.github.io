@@ -193,3 +193,8 @@ body{overscroll-behavior-y:none}
 /* decorative layers must never swallow a tap */
 .hd:before,.hd:after{pointer-events:none}
 .hd>*{position:relative;z-index:1}
+
+/* language pill: 44px thumb target, drawn pill unchanged */
+.lng span{position:relative}
+.lng span:after{content:"";position:absolute;top:-12px;bottom:-12px;left:-12px;right:-1px}
+.lng span:last-child:after{left:-1px;right:-12px}
