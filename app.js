@@ -126,19 +126,39 @@
   /* ---------- transport ---------- */
   function api(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
-    return fetch(EXEC, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(body),
-      redirect: 'follow',
-      cache: 'no-store'
-    }).then(function (r) {
+    var ctl = null, timer = null;
+    try { ctl = new AbortController(); } catch (eC) { ctl = null; }
+    var opt = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', cache: 'no-store' };
+    if (ctl) { opt.signal = ctl.signal; }
+    /* a request that never answers must not leave a button spinning forever */
+    var pr = fetch(EXEC, opt);
+    if (ctl) {
+      timer = setTimeout(function () { try { ctl.abort(); } catch (eA) {} }, 20000);
+    }
+    return pr.then(function (r) {
+      if (timer) { clearTimeout(timer); }
       if (!r.ok) throw new Error('http ' + r.status);
       return r.json();
+    }, function (e) {
+      if (timer) { clearTimeout(timer); }
+      var out = new Error('net');
+      out.to = true;
+      throw out;
     });
   }
 
   function err(m) { $('err0').textContent = m || ''; }
+
+  /* one screen at a time, always. entry, quiz, done, soon, locked, wrongs never share
+     the page, and nothing from the entry form can flash back during the quiz. */
+  var SCREENS = ['s-start', 's-quiz', 's-soon', 's-locked', 's-done', 's-wrongs'];
+  function screen(name) {
+    for (var i = 0; i < SCREENS.length; i++) {
+      var el = $(SCREENS[i]);
+      if (el) { el.style.display = (SCREENS[i] === name) ? 'block' : 'none'; }
+    }
+    if (name) { window.scrollTo(0, 0); }
+  }
 
   /* ---------- device fingerprint (same shape the backend expects) ---------- */
   var S_did = '';
@@ -242,7 +262,9 @@
     var s = $('s-start'), k = $('s-soon');
     if (hasOpen) {
       if (k) { k.style.display = 'none'; }
-      if (s) { s.style.display = ''; }
+      /* never paint the entry form under a quiz that is already running: the state
+         poll runs on a timer and used to re-show it seconds after a resume */
+      if (s && !S.attempt) { s.style.display = ''; }
       if ($('metaSub')) { $('metaSub').style.display = ''; }
     } else {
       if (s) { s.style.display = 'none'; }
@@ -331,6 +353,50 @@
     };
   });
 
+  /* one way into the quiz, used by the button and by the quiet resume on load */
+  function applyStart(d, n) {
+    S.attempt = d.attempt; S.token = d.token; S.qs = d.questions;
+    S.ans = (d.resumed && d.answers && d.answers.length === d.questions.length) ? d.answers.slice() : d.questions.map(function () { return -1; });
+    S.cur = (d.resumed && typeof d.cur === 'number' && d.cur >= 0 && d.cur < S.qs.length) ? d.cur : 0;
+    S.progKey = ''; S.pq = null; S.doneShown = false;
+    S.deadline = d.deadline * 1000; S.offset = d.serverNow * 1000 - Date.now();
+    S.busy = false;
+    try { $('startBtn').disabled = false; $('startBtn').textContent = t('start'); } catch (eB) {}
+    try { localStorage.setItem('qz_who', JSON.stringify({ name: n, group: S_group })); } catch (eW) {}
+    $('stname').textContent = n;
+    $('stname').style.display = '';
+    $('metaSub').style.display = 'none';
+    screen('s-quiz');
+    showTimer(true);
+    render(); startTimers(); setTimeout(loadVideo, 1500);
+  }
+
+  /* a reload must not dump him back on the name box: if this phone already started,
+     ask the server quietly and go straight back to his question, his answers and
+     his remaining time. If the server does not know him, the entry screen stays
+     with his name already filled in. */
+  function autoResume() {
+    if (TRIAL) { return false; }
+    var who = null;
+    try { who = JSON.parse(localStorage.getItem('qz_who') || 'null'); } catch (e) {}
+    if (!who || !who.name) { return false; }
+    S_group = who.group || S_group || '';
+    try { $('name').value = who.name; } catch (eN) {}
+    api('start', { name: who.name, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz }).then(function (d) {
+      /* he pressed enter himself while this was in flight: his press wins */
+      if (S.attempt || S.busy) { return; }
+      /* the server knows him but refuses to put him back: say why, right on the
+         entry screen, instead of pretending nothing happened */
+      if (d && d.ok === false) { err(d.error || 'مش قادر أرجّعك لنفس المحاولة. اكتب اسمك واضغط دخول.'); return; }
+      if (d && d.ok && d.locked) { try { showLocked(d.why); } catch (eL) { err(d.why || ''); } return; }
+      if (!d || !d.ok || !d.resumed) { return; }
+      applyStart(d, who.name);
+    }).catch(function () {});
+    /* never blocks the page: the entry screen stays usable and his name is filled,
+       so if this takes long he can just press enter himself */
+    return true;
+  }
+
   function startGo(n, tries) {
     api('start', { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz }).then(function (d) {
       if (!d || !d.ok) {
@@ -345,21 +411,17 @@
         $('startBtn').textContent = t('start');
         return;
       }
-      S.attempt = d.attempt; S.token = d.token; S.qs = d.questions;
-      S.ans = (d.resumed && d.answers && d.answers.length === d.questions.length) ? d.answers.slice() : d.questions.map(function () { return -1; });
-      S.cur = (d.resumed && typeof d.cur === 'number' && d.cur >= 0 && d.cur < S.qs.length) ? d.cur : 0;
-      S.progKey = ''; S.pq = null; S.doneShown = false;
-      S.deadline = d.deadline * 1000; S.offset = d.serverNow * 1000 - Date.now();
-      $('stname').textContent = n;
-      $('stname').style.display = '';
-      $('metaSub').style.display = 'none';
-      $('s-start').style.display = 'none';
-      $('s-quiz').style.display = 'block';
-      showTimer(true);
-      render(); startTimers(); setTimeout(loadVideo, 1500);
-      window.scrollTo(0, 0);
-    }).catch(function () {
-      if (tries < 60) {
+      applyStart(d, n);
+    }).catch(function (e) {
+      /* a stalled request is not a busy server: stop, say so, and give him the button back */
+      if (e && e.to) {
+        S.busy = false;
+        $('startBtn').disabled = false;
+        $('startBtn').textContent = 'جرّب تاني';
+        err('مفيش رد من السيرفر. اتأكد من النت واضغط «جرّب تاني».');
+        return;
+      }
+      if (tries < 4) {
         S.busy = true; $('startBtn').textContent = t('joining');
         setTimeout(function () { startGo(n, tries + 1); }, 900 + Math.random() * 1800);
         return;
@@ -367,7 +429,7 @@
       err(t('errNet'));
       S.busy = false;
       $('startBtn').disabled = false;
-      $('startBtn').textContent = t('start');
+      $('startBtn').textContent = 'جرّب تاني';
     });
   }
 
@@ -518,10 +580,7 @@
     if ($('s-locked').style.display === 'block') return;
     stopAll();
     showTimer(false);
-    $('s-quiz').style.display = 'none';
-    $('s-start').style.display = 'none';
-    $('s-soon').style.display = 'none';
-    $('s-done').style.display = 'none';
+    screen('s-locked');
     $('s-wrongs').style.display = 'none';
     $('s-locked').style.display = 'block';
     $('lockwhy').textContent = why || t('lkWhy');
@@ -569,8 +628,7 @@
 
   function showDone() {
     showTimer(false);
-    $('s-quiz').style.display = 'none';
-    $('s-done').style.display = 'block';
+    screen('s-done');
     S.doneShown = true;
     window.scrollTo(0, 0);
   }
@@ -610,8 +668,33 @@
   }
 
   var SUB_MAX = 12;
+  function subRetryBtn() {
+    var b = $('subRetry');
+    if (b) { return b; }
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'subRetry'; b.className = 'btn b-mid';
+    b.textContent = 'جرّب تاني';
+    b.style.marginTop = '12px';
+    b.onclick = function () {
+      b.style.display = 'none';
+      $('doneTitle').textContent = t('savingScore');
+      $('doneBody').textContent = '';
+      submitBg(0);
+    };
+    var host = $('s-done');
+    if (host) { host.appendChild(b); }
+    return b;
+  }
+  function subStuck() {
+    try {
+      $('doneTitle').textContent = 'مش عارف أحفظ نتيجتك';
+      $('doneBody').textContent = 'إجاباتك محفوظة على الموبايل. اتأكد من النت واضغط «جرّب تاني» وهنكمّل الحفظ.';
+      var b = subRetryBtn();
+      if (b) { b.style.display = ''; }
+    } catch (eS) {}
+  }
   function retrySub(n) {
-    if (n >= SUB_MAX) { try { $('doneTitle').textContent = t('errNet'); $('doneBody').textContent = t('noteErr'); } catch (eS) {} return; }
+    if (n >= SUB_MAX) { subStuck(); return; }
     setTimeout(function () { submitBg(n + 1); }, Math.min(1000 * Math.pow(2, n), 15000));
   }
 
@@ -633,10 +716,15 @@
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         showLocked(d.why);
       } else {
-        try { $('doneTitle').textContent = tf('weakConn', { n: n + 1 }); } catch (eV) {}
+        try { $('doneTitle').textContent = 'النت بطيء — لسه بنحاول نحفظ'; } catch (eV) {}
         retrySub(n);
       }
-    }).catch(function () { retrySub(n); });
+    }).catch(function (e) {
+      /* 20 seconds of silence is an answer, not a hiccup: stop retrying and give him
+         the button back. A quick drop still retries on its own. */
+      if (e && e.to) { subStuck(); return; }
+      retrySub(n);
+    });
   }
 
   function prefetchWrongs() {
@@ -658,8 +746,7 @@
       $('doneTitle').textContent = S.doneOk ? t('resTitle') : t('resTitleLow');
       $('doneBody').textContent = t('resBody');
       if (d.score < tot) { $('wrongsBtn').style.display = ''; try { prefetchWrongs(); } catch (eW) {} }
-      $('s-start').style.display = 'none';
-      $('s-quiz').style.display = 'none';
+      screen('s-done');
       showDone();
     };
     (function trySend(n) {
@@ -1044,6 +1131,10 @@
   }
   function checkLive() {
     if (!S.attempt || S.trial || !window.QZ_STATE_URL) { return; }
+    /* without a quiz id there is nothing to compare against the feed, and an empty
+       id used to read as "the teacher closed it", which threw him back to the entry
+       screen seconds after a resume */
+    if (!S_quiz) { return; }
     fetchState().then(function (d) {
       if (!d || !d.ok || !d.list) { return; }
       if (!quizOpenInFeed(d)) {
@@ -1083,6 +1174,7 @@
       } catch (e) {}
     });
   });
+  autoResume();
   resumePending();
 
   /* ---------- trial mode (no sheet row, nothing saved) ---------- */
@@ -1105,7 +1197,7 @@
       $('stname').textContent = t('trialName');
       $('stname').style.display = '';
       $('metaSub').style.display = 'none';
-      $('s-quiz').style.display = 'block';
+      screen('s-quiz');
       showTimer(true);
       var nb = document.createElement('div');
       nb.className = 'trialbanner';
