@@ -1641,4 +1641,39 @@
     });
     fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { applyBg(j.bg); } }).catch(function () { });
   })();
+
+  /* ---------- push notifications (panel only) ---------- */
+  /* one visible control until the phone is allowed, gone once it is. built here so the
+     panel needs no extra stylesheet and no extra markup. */
+  (function pushUI() {
+    var hero = $('heroCard');
+    if (!hero || !hero.parentNode) { return; }
+    var card = document.createElement('div');
+    card.id = 'pushCard';
+    card.hidden = true;
+    card.style.cssText = 'margin:10px 0;padding:14px 16px;border-radius:18px;background:#0d1f33;color:#fff;box-shadow:0 10px 24px rgba(8,20,34,.18)';
+    card.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:6px">تشغيل الإشعارات</div>' +
+      '<div style="font-size:12.5px;line-height:1.85;opacity:.85;margin-bottom:10px">هيوصلك على الموبايل حتى لو اللوحة مقفولة.</div>';
+    var btn = document.createElement('button');
+    btn.id = 'pushOn'; btn.type = 'button'; btn.className = 'btn full'; btn.textContent = 'تشغيل الإشعارات';
+    card.appendChild(btn);
+    hero.parentNode.insertBefore(card, hero.nextSibling);
+    function sync(on) { card.hidden = !!on; }
+    if (!('Notification' in window)) { sync(true); return; }
+    sync(Notification.permission === 'granted');
+    if (!window.OneSignalDeferred) { return; }
+    btn.onclick = function () {
+      btn.disabled = true; btn.textContent = 'بنجهّز…';
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        var ok = false;
+        try { await OneSignal.Notifications.requestPermission(); ok = await OneSignal.Notifications.permission; } catch (e) { ok = false; }
+        btn.disabled = false; btn.textContent = 'تشغيل الإشعارات';
+        sync(ok);
+        if (!ok) { alert('المتصفح مش مسامح بالإشعارات. من كروم: إعدادات الموقع ← الإشعارات ← السماح.'); }
+      });
+    };
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try { sync(await OneSignal.Notifications.permission); } catch (e) { }
+    });
+  })();
 })();
