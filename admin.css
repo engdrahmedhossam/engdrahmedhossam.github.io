@@ -40,6 +40,7 @@
   --dockfade0:rgba(0,22,27,0);--dockfade1:rgba(0,22,27,.88);
   --btnsh:0 10px 24px -12px rgba(47,191,205,.55);--btnsh2:0 4px 14px -10px rgba(47,191,205,.6);
   --scrim:rgba(0,10,13,.6);
+  --dockW:calc(min(100vw,430px) - 16px);--dockH:clamp(60px,calc(var(--dockW) * .174),76px);
 }
 /* two themes, one system: the dark palette above is the default, day mode below keeps
    the same roles and the same teal accent. Same rim, same radii, same type. */
@@ -89,7 +90,7 @@ b,strong{font-weight:600}
 .sgnfoot{margin-top:var(--s5);font-size:11px;color:var(--tx3)}
 
 /* ---------- shell ---------- */
-.app{min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.app{min-height:100vh;padding-bottom:calc(var(--dockH) + 30px + env(safe-area-inset-bottom))}
 .greet{display:flex;align-items:center;gap:var(--s3);padding:calc(var(--s5) + env(safe-area-inset-top)) var(--s4) var(--s3)}
 .greet .ava{width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,#0b6b78,#00282f);color:#cdeef3;display:grid;place-items:center;font-size:13px;font-weight:600;flex:0 0 auto;background-size:cover;background-position:center;padding:0}
 .greet .t{min-width:0}
@@ -284,14 +285,14 @@ details.more[open] summary{margin-bottom:var(--s3)}
    Bar: height = 0.174 x its width, fully rounded pill, surface rgb(0,38,45), 1px teal rim on top.
    Indicator: an oval 0.91 x the item slot wide and 0.83 x the bar tall, centred in the bar,
    fill rgb(3,79,89) with a lighter top edge rgb(33,100,106), rim rgb(38,107,117), glow ~0.25 x its width. */
-.dock{--dockW:calc(min(100vw,430px) - 16px);--dockH:clamp(60px,calc(var(--dockW) * .174),76px);
+.dock{
   position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;background:transparent;
-  height:calc(var(--dockH) + 10px + env(safe-area-inset-bottom));
-  padding:0 8px calc(10px + env(safe-area-inset-bottom));
+  height:calc(var(--dockH) + env(safe-area-inset-bottom));
+  padding:0 8px env(safe-area-inset-bottom);
   display:flex;justify-content:space-between;align-items:stretch;z-index:30}
 .dock::before{content:'';position:absolute;inset:-22px 0 0;pointer-events:none;
   background:linear-gradient(180deg,var(--dockfade0),var(--dockfade1) 58%,var(--canvas))}
-.dock::after{content:'';position:absolute;inset:0 8px calc(10px + env(safe-area-inset-bottom));border-radius:999px;pointer-events:none;z-index:0;
+.dock::after{content:'';position:absolute;inset:0 8px env(safe-area-inset-bottom);border-radius:999px;pointer-events:none;z-index:0;
   background:rgb(0,40,47);   /* sampled from the reference's own bar surface */
   border:1px solid rgba(126,208,216,.14);
   box-shadow:inset 0 1px 0 rgba(150,225,232,.36),inset 0 -1px 0 rgba(126,208,216,.12),
