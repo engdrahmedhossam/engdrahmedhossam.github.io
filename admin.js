@@ -775,6 +775,7 @@
         '<button class="btn sm" data-qact="toggle" data-q="' + esc(q.id) + '" type="button">' + (open ? 'اقفل الكويز' : 'افتح الكويز') + '</button>' +
         '<button class="btn sec sm" data-qact="set" data-q="' + esc(q.id) + '" type="button">الإعدادات</button>' +
         '</div>' +
+        '<button class="btn ghost sm full" data-qact="qs" data-q="' + esc(q.id) + '" type="button">اعرض أسئلة الكويز</button>' +
         (sel ? '' : '<button class="btn ghost sm full" data-qact="show" data-q="' + esc(q.id) + '" type="button">اعرض محاولات الكويز ده</button>') +
         '</article>';
     }).join('');
@@ -782,6 +783,7 @@
       b.onclick = function () {
         var id = b.getAttribute('data-q'), act = b.getAttribute('data-qact');
         if (act === 'set') { openQuizSheet(id); return; }
+        if (act === 'qs') { openQuestionsSheet(id); return; }
         if (act === 'show') { QUIZ = id; ls(QK, QUIZ); V = 0; SEEN = null; ROWS = []; tick(true); renderQuizCards(); renderHero(); setNav('home'); return; }
         if (act === 'toggle') { toggleQuiz(id, b); }
       };
@@ -836,6 +838,91 @@
   }
 
   /* ---------- quiz settings sheet ---------- */
+  /* ---------- read-only question list for one quiz ---------- */
+  /* the bank comes from the server; nothing here writes. */
+  function normQs(r) {
+    var arr = (r && (r.questions || r.list || r.qs)) || [];
+    if (!arr.length && r && r.bank && r.bank.length) { arr = r.bank; }
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i] || {};
+      var opts = it.options || it.o || [];
+      var type = String(it.type || it.t || '');
+      var correct = -1;
+      if (it.correct != null && it.correct !== '') { correct = Number(it.correct); }
+      else if (it.k != null && it.k !== '') { correct = Number(it.k); }
+      if (!isFinite(correct)) { correct = -1; }
+      var os = [];
+      for (var j = 0; j < opts.length; j++) {
+        var o = opts[j];
+        os.push((o && typeof o === 'object') ? String(o.t != null ? o.t : (o.text != null ? o.text : '')) : String(o == null ? '' : o));
+      }
+      out.push({
+        n: Number(it.n) || (i + 1),
+        text: String(it.q != null ? it.q : (it.text != null ? it.text : (it.question || ''))),
+        opts: os,
+        correct: correct,
+        essay: (it.essay === true || type === 'essay' || !os.length)
+      });
+    }
+    return out;
+  }
+  function qsFail(msg) {
+    var box = $('qsList');
+    if (box) { box.innerHTML = '<div class="empty"><b>مش قادر أجيب أسئلة الكويز</b><span>' + esc(msg) + '</span></div>'; }
+    if ($('qsMeta')) { $('qsMeta').textContent = ''; }
+    if ($('qsRetry')) { $('qsRetry').hidden = false; }
+  }
+  function qsPaint(rows) {
+    var box = $('qsList'); if (!box) { return; }
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty"><b>مفيش أسئلة محفوظة</b><span>الكويز ده مفيهوش أسئلة في البنك لسه.</span></div>';
+      return;
+    }
+    var h = '<div class="list">';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      h += '<div class="lrow" style="display:block;padding:var(--s4) var(--s5)">' +
+        '<div style="display:flex;gap:8px;align-items:flex-start">' +
+        '<span class="chip brand" style="min-width:26px;justify-content:center">' + esc(String(r.n)) + '</span>' +
+        '<div style="flex:1;min-width:0">' +
+        '<div style="font-size:13px;line-height:1.9;white-space:pre-wrap">' + esc(r.text) + '</div>' +
+        (r.essay ? '<div class="chiprow" style="margin-top:6px"><span class="chip warn">سؤال مقالي</span></div>' : '') +
+        '</div></div>';
+      for (var j = 0; j < r.opts.length; j++) {
+        var ok = (j === r.correct);
+        h += '<div style="display:flex;gap:8px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:12px;' + (ok ? 'background:var(--ok-soft)' : '') + '">' +
+          '<span class="chip' + (ok ? ' ok' : '') + '" style="min-width:24px;justify-content:center">' + (ok ? '✓' : esc(String(j + 1))) + '</span>' +
+          '<span style="flex:1;min-width:0;line-height:1.8;' + (ok ? 'font-weight:600;color:var(--ok-tx)' : '') + '">' + esc(r.opts[j]) + '</span>' +
+          '</div>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h + '</div>';
+  }
+  function openQuestionsSheet(id) {
+    var q = qById(id);
+    var title = (q && (q.title || q.id)) || id;
+    sheetOpen('<h3>' + esc(title) + '</h3>' +
+      '<div class="meta" id="qsMeta">بجيب الأسئلة…</div>' +
+      '<div id="qsList"><div class="empty"><b>لحظة</b><span>بجيب أسئلة الكويز من السيرفر…</span></div></div>' +
+      '<button class="btn sec full" id="qsRetry" type="button" hidden>جرّب تاني</button>');
+    function run() {
+      if ($('qsMeta')) { $('qsMeta').textContent = 'بجيب الأسئلة…'; }
+      if ($('qsRetry')) { $('qsRetry').hidden = true; }
+      api('quizBank', { quiz: id }).then(function (r) {
+        if (!r || !r.ok) { qsFail(qErrText(r)); return; }
+        var rows = normQs(r);
+        var total = Number(r.count) || 0;
+        if ($('qsMeta')) {
+          $('qsMeta').textContent = rows.length + ' سؤال' + ((total && total !== rows.length) ? (' · البنك فيه ' + total) : '') + ' · للقراءة بس';
+        }
+        qsPaint(rows);
+      }).catch(function () { qsFail('مشكلة في الاتصال — جرّب تاني.'); });
+    }
+    if ($('qsRetry')) { $('qsRetry').onclick = run; }
+    run();
+  }
   function openQuizSheet(id) {
     var q = qById(id); if (!q) { return; }
     var m = META[id] || {};
