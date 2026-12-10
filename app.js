@@ -886,11 +886,11 @@
           var d = document.getElementById('aiw');
           if (d) return;
           d = document.createElement('div'); d.id = 'aiw';
-          d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#17294B;color:#EAF1FE;border:1px solid #1455C0;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.7;text-align:center;box-shadow:0 18px 40px -22px rgba(9,18,36,.9)');
+          d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:var(--b-warn-soft);color:var(--b-warn-tx);border:1px solid var(--b-warn-line);border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.7;text-align:center;box-shadow:var(--b-sh2)');
           d.textContent = t('aiWarn');
           var b = document.createElement('button');
           b.textContent = t('ok');
-          b.setAttribute('style', 'display:block;margin:10px auto 0;padding:8px 24px;border:0;border-radius:12px;background:#2ED8C0;color:#08322C;font-family:inherit;font-size:15px;font-weight:700');
+          b.setAttribute('style', 'display:block;margin:10px auto 0;padding:8px 24px;border:0;border-radius:12px;background:var(--b-brand);color:var(--b-on-brand);font-family:inherit;font-size:15px;font-weight:700');
           b.onclick = function () { if (d.parentNode) d.parentNode.removeChild(d); };
           d.appendChild(b);
           document.body.appendChild(d);
@@ -944,7 +944,7 @@
   (function () {
     try {
       var st = document.createElement('style');
-      st.textContent = "@media print{html,body{display:none!important}}#qtext,#opts,#s-quiz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#aiwm{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9990;pointer-events:none;overflow:hidden}#aiwm span{position:absolute;white-space:nowrap;font-size:18px;color:#ffffff;opacity:.07;transform:rotate(-24deg);font-weight:700}#aihide{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99998;background:#0c1b30;display:none}";
+      st.textContent = "@media print{html,body{display:none!important}}#qtext,#opts,#s-quiz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#aiwm{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9990;pointer-events:none;overflow:hidden}#aiwm span{position:absolute;white-space:nowrap;font-size:18px;color:#ffffff;opacity:.07;transform:rotate(-24deg);font-weight:700}#aihide{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99998;background:var(--b-canvas);display:none}";
       document.head.appendChild(st);
       var wmOn = false;
       function name() { var n = document.getElementById('name'); return n ? String(n.value || '').trim() : ''; }
@@ -1217,4 +1217,29 @@
       err(t('trialOff'));
     });
   }
+})();
+
+/* day / night switch on the entry screen: the choice is kept on the device and applies to every screen */
+(function () {
+  var KEY = 'qz_theme';
+  var root = document.documentElement;
+  var bs = document.querySelectorAll('.thmb');
+  function paint(t) {
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-thm') === t;
+      bs[i].className = 'thmb' + (on ? ' on' : '');
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function apply(t) {
+    root.setAttribute('data-theme', t);
+    try { localStorage.setItem(KEY, t); } catch (e) {}
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) { m.setAttribute('content', t === 'light' ? '#0c7c8b' : '#003a44'); }
+    paint(t);
+  }
+  for (var i = 0; i < bs.length; i++) {
+    bs[i].addEventListener('click', function () { apply(this.getAttribute('data-thm')); });
+  }
+  paint(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 })();
