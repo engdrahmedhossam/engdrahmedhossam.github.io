@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preload" href="plexa-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plexa-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=2026-12-10-67">
+<link rel="stylesheet" href="app.css?v=2026-12-10-68">
 <title>كويز السكاشن</title>
 <script>
 /* site background chosen by the admin — same look on every page */
@@ -73,6 +73,19 @@
 
     <!-- day / night switch lives in the page shell, so it is on every state, not just the open entry screen -->
     <div class="thmrow"><div class="thm"><button type="button" class="thmb" data-thm="light">نهاري</button><button type="button" class="thmb" data-thm="dark">ليلي</button></div></div>
+
+
+    <!-- while the quiz state is on its way: the shape of what is coming, not an empty page -->
+    <div id="s-load">
+      <div class="skcard">
+        <div class="sk" style="height:13px;width:42%"></div>
+        <div class="sk" style="height:9px;width:88%"></div>
+        <div class="sk" style="height:9px;width:66%"></div>
+        <div class="sk" style="height:13px;width:34%;margin-top:6px"></div>
+        <div class="sk" style="height:9px;width:80%"></div>
+        <div class="sk pill" style="height:52px;width:100%;margin-top:10px"></div>
+      </div>
+    </div>
 
     <div id="s-start" style="display:none">
       <div class="rules">
@@ -181,8 +194,8 @@
   } else { paint(false); }
 })();
 </script>
-<script src="config.js?v=2026-12-10-67"></script>
-<script src="app.js?v=2026-12-10-67"></script>
+<script src="config.js?v=2026-12-10-68"></script>
+<script src="app.js?v=2026-12-10-68"></script>
 
 </body>
 </html>
