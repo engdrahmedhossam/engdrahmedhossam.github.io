@@ -8,6 +8,9 @@
   var CLIENT_ID = '705708326525-1sadmhpn4h0kude78a5g0tg8qgsqpnt2.apps.googleusercontent.com';
   var SESS = '', SESS_EXP = 0, DEV = '', PAINTED = false;
   var $ = function (id) { return document.getElementById(id); };
+  /* a list may only say "nothing here" after a load has actually come back empty.
+     before that it keeps its skeleton, so the page never paints one answer and then swaps it. */
+  var LOADED = { quizzes: false, rows: false };
 
   /* one confirm dialog for the whole panel. Resolves true only when he presses the action. */
   function qzConfirm(o) {
@@ -409,6 +412,7 @@
   function renderStats() { renderHero(); renderTiles(); renderLive(); }
 
   function applyRows(d, fromCache) {
+    LOADED.rows = true;
     var rows = (d.rows || []);
     ROWS = rows;
     var keepDet = null;
@@ -772,6 +776,7 @@
     var sf = $('stuSub'); if (sf) { sf.textContent = sub.length + ' من ' + all.length + ' سلّموا'; }
     var ft = $('stuFoot'); if (ft) { ft.textContent = 'الدرجات بتتحدّث لوحدها · اسحب الكشف من فوق'; }
     if (!rows.length) {
+      if (!LOADED.rows) { return; }   /* still loading: keep the skeleton rows */
       box.innerHTML = '<div class="empty"><b>مفيش طلبة في الفلتر ده</b><span>المحاولات بتظهر هنا لحظة دخول الطالب.</span></div>';
       return;
     }
@@ -910,9 +915,11 @@
         ls(QK, QUIZ);
         V = 0; tick(true);
       }
+      LOADED.quizzes = true;
       QUIZZES.forEach(function (q) { loadMeta(q.id); });
       renderQuizCards(); renderHero();
     }).catch(function () {
+      LOADED.quizzes = true;
       if (QUIZZES.length) { return; }
       var qs = $('quizSub'); if (qs) { qs.textContent = 'مش قادر أجيب الكويزات — جرّب تحديث الصفحة'; }
       var qb = $('quizCards');
@@ -931,8 +938,9 @@
     var box = $('quizCards'); if (!box) { return; }
     var sub = $('quizSub');
     var openN = QUIZZES.filter(isOpen).length;
-    if (sub) { sub.textContent = QUIZZES.length ? (QUIZZES.length + ' كويز · ' + openN + ' مفتوح') : 'مفيش كويزات لسه'; }
+    if (sub) { sub.textContent = QUIZZES.length ? (QUIZZES.length + ' كويز · ' + openN + ' مفتوح') : (LOADED.quizzes ? 'مفيش كويزات لسه' : ''); }
     if (!QUIZZES.length) {
+      if (!LOADED.quizzes) { return; }   /* still loading: the skeleton stays, nothing else is painted */
       box.innerHTML = '<div class="empty"><b>مفيش كويزات لسه</b><span>دوس + واعمل أول كويز من كتاب محفوظ عندك.</span></div>';
       return;
     }
