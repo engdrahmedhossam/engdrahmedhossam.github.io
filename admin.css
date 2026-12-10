@@ -23,7 +23,7 @@
   --brand:#2fbfcd;--brand-tx:#7fe3ec;--brand-soft:rgba(47,191,205,.14);--brand-soft2:rgba(47,191,205,.22);
   --ok:#34c9a0;--ok-tx:#6fe3bd;--ok-soft:rgba(52,201,160,.14);
   --warn:#dfae55;--warn-tx:#f0c87c;--warn-soft:rgba(223,174,85,.14);
-  --danger:#ef7a72;--danger-soft:rgba(239,122,114,.15);
+  --danger:#ef7a72;--danger-soft:rgba(239,122,114,.15);--on-danger:#00161b;
 
   /* radius scale */
   --r1:10px;--r2:14px;--r3:20px;--r4:26px;
@@ -51,7 +51,7 @@ html[data-theme="light"]{
   --on-brand:#f6fdfe;--heroTop:#e6f1f3;
   --ok:#0f9d78;--ok-tx:#0b7a5d;--ok-soft:rgba(15,157,120,.12);
   --warn:#b8801a;--warn-tx:#8f6410;--warn-soft:rgba(184,128,26,.14);
-  --danger:#c4453d;--danger-soft:#fbeceb;
+  --danger:#c4453d;--danger-soft:#fbeceb;--on-danger:#fff;
   --sh1:0 0 0 1px rgba(10,58,66,.07),0 1px 2px rgba(12,40,46,.06),0 6px 16px -8px rgba(12,40,46,.12);
   --sh2:0 0 0 1px rgba(10,58,66,.08),0 1px 3px rgba(12,40,46,.07),0 16px 34px -20px rgba(12,40,46,.18);
   --sh3:0 0 0 1px rgba(10,58,66,.10),0 2px 6px rgba(12,40,46,.08),0 26px 50px -24px rgba(12,40,46,.22);
@@ -351,3 +351,24 @@ details.more[open] summary{margin-bottom:var(--s3)}
 .swbtn.danger{background:var(--danger-soft);color:var(--danger)}
 .swbtn.ghost{background:var(--brand-soft);color:var(--brand-tx)}
 .swbtn[disabled]{opacity:.55}
+
+/* ---------- one confirm dialog for the whole panel ----------
+   Layout, spacing and button hierarchy follow the reference he sent: a small centred card,
+   a bold centred title, one quiet line under it, and two equal buttons side by side.
+   Colours come from the panel's own system, so it reads the same in night and day. */
+.cfwrap{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:0 var(--s6)}
+.cfwrap[hidden]{display:none}
+.cfscrim{position:fixed;inset:0;background:var(--scrim);animation:fadein 160ms var(--ease)}
+.cfcard{position:relative;width:100%;max-width:324px;background:var(--card);border-radius:var(--r3);
+  box-shadow:var(--sh3);padding:var(--s6) var(--s5) var(--s5);text-align:center;
+  animation:cfpop 200ms var(--ease)}
+@keyframes cfpop{from{opacity:0;transform:scale(.965) translateY(4px)}to{opacity:1;transform:none}}
+.cfcard .cft{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--tx);line-height:1.5}
+.cfcard .cfb{margin:var(--s2) 0 0;font-size:12.8px;line-height:1.9;color:var(--tx2)}
+.cfcard .cfb[hidden]{display:none}
+.cfcard .cfr{display:flex;gap:var(--s2);margin-top:var(--s5)}
+.cfcard .cfr .btn{flex:1;min-height:48px;font-size:14px;border-radius:14px}
+.cfcard .cfr .btn.sec{background:var(--soft2);box-shadow:none;color:var(--tx)}
+.cfcard .cfr .btn.sec:active{background:var(--soft)}
+.cfcard .cfr .btn.danger{background:var(--danger);color:var(--on-danger);box-shadow:none}
+.cfcard .cfr .btn.danger:active{box-shadow:none}
