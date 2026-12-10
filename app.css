@@ -1,7 +1,16 @@
+/* Self-hosted IBM Plex faces (subset arabic / latin), shipped with the app. */
+@font-face{font-family:'Plex Arabic';font-style:normal;font-weight:400;font-display:swap;src:url('plexa-400.woff2') format('woff2')}
+@font-face{font-family:'Plex Arabic';font-style:normal;font-weight:500;font-display:swap;src:url('plexa-500.woff2') format('woff2')}
+@font-face{font-family:'Plex Arabic';font-style:normal;font-weight:600;font-display:swap;src:url('plexa-600.woff2') format('woff2')}
+@font-face{font-family:'Plex Arabic';font-style:normal;font-weight:700;font-display:swap;src:url('plexa-700.woff2') format('woff2')}
+@font-face{font-family:'Plex Latin';font-style:normal;font-weight:400;font-display:swap;src:url('plexl-400.woff2') format('woff2')}
+@font-face{font-family:'Plex Latin';font-style:normal;font-weight:700;font-display:swap;src:url('plexl-700.woff2') format('woff2')}
+@font-face{font-family:'Plex Arabic';font-style:normal;font-weight:300;font-display:swap;src:url('plexa-300.woff2') format('woff2')}
+@font-face{font-family:'Plex Latin';font-style:normal;font-weight:300;font-display:swap;src:url('plexl-300.woff2') format('woff2')}
 /* Quiz — student page. */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;max-width:430px;margin:0 auto}
-body{font-family:'IBM Plex Sans Arabic','IBM Plex Sans',sans-serif;background:#F5F7FC;color:#101D3A;overflow-x:hidden}
+body{font-family:'Plex Arabic','Plex Latin',sans-serif;background:#F5F7FC;color:#101D3A;overflow-x:hidden}
 button{font-family:inherit;cursor:pointer}
 .pg{position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column}
 
