@@ -44,6 +44,7 @@
     if (PAINTED) { return; }
     PAINTED = true;
     show('boot', false); show('sgn', false); show('app', true);
+    setTimeout(dockInd, 0);
   }
   function showSignIn(msg) {
     sessSave('', 0);
@@ -168,10 +169,25 @@
     if (name === 'students') { renderStudents(); }
     if (name === 'quiz') { renderQuizCards(); }
     window.scrollTo(0, 0);
+    dockInd();
+  }
+  /* the glass highlight in the dock slides to whichever item is on */
+  function dockInd() {
+    var d = $('dock'), ind = $('dockInd');
+    if (!d || !ind) { return; }
+    var b = d.querySelector('button.on');
+    if (!b) { return; }
+    var dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
+    if (!br.width) { return; }
+    ind.style.width = br.width + 'px';
+    ind.style.transform = 'translateX(' + Math.round(br.left - dr.left) + 'px)';
+    ind.style.opacity = '1';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) {
     b.onclick = function () { setNav(b.getAttribute('data-nav')); };
   });
+  window.addEventListener('resize', function () { dockInd(); });
+  window.addEventListener('orientationchange', function () { setTimeout(dockInd, 120); });
 
   /* ---------- rows: live board ---------- */
   var LBL = { active: ['يحل الآن', 'brand'], submitted: ['سلّم', 'ok'], locked: ['اتقفل', 'warn'], expired: ['انتهى الوقت', 'warn'], blocked: ['محظور', 'danger'], allowed: ['مسموح', 'brand'], stopped: ['موقوف', 'danger'] };
