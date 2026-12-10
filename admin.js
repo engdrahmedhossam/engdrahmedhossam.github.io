@@ -179,8 +179,9 @@
     if (!b) { return; }
     var dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (!br.width) { return; }
-    ind.style.width = br.width + 'px';
-    ind.style.transform = 'translateX(' + Math.round(br.left - dr.left) + 'px)';
+    var w = Math.round(br.width * 0.91);          /* the oval is 0.91 of the item slot, as measured */
+    ind.style.width = w + 'px';
+    ind.style.transform = 'translateX(' + Math.round(br.left - dr.left + (br.width - w) / 2) + 'px)';
     ind.style.opacity = '1';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) {
