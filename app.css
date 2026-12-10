@@ -364,3 +364,15 @@ body{background:var(--b-canvas);color:var(--b-tx)}
 .thm{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:var(--b-soft);border:1px solid var(--b-line2)}
 .thmb{height:30px;padding:0 14px;border:0;border-radius:99px;background:none;color:var(--b-tx2);font-family:inherit;font-size:12px;font-weight:700;line-height:30px}
 .thmb.on{background:var(--b-brand);color:var(--b-on-brand)}
+
+/* loading skeleton for the student page: shapes of the rules card while the state arrives */
+.sk{position:relative;overflow:hidden;background:rgba(126,208,216,.10);border-radius:9px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(126,208,216,.20),transparent);animation:shimmer 1.5s infinite}
+html[data-theme="light"] .sk{background:rgba(10,58,66,.07)}
+html[data-theme="light"] .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+.sk.circle{border-radius:50%}
+.sk.pill{border-radius:99px}
+.skcard{background:var(--b-card,#fff);border-radius:24px;box-shadow:0 0 0 1px rgba(10,58,66,.10);padding:16px;display:flex;flex-direction:column;gap:14px}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
