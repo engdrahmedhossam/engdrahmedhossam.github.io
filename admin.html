@@ -262,6 +262,18 @@ OneSignalDeferred.push(async function (OneSignal) {
   </nav>
 </div>
 
+<!-- one confirm dialog for the whole panel: title, one line, a quiet way out and the action -->
+<div class="cfwrap" id="cfWrap" hidden>
+  <div class="cfscrim" id="cfScrim"></div>
+  <div class="cfcard" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <b class="cft" id="cfTitle"></b>
+    <p class="cfb" id="cfBody"></p>
+    <div class="cfr">
+      <button class="btn sec" id="cfNo" type="button">رجوع</button>
+      <button class="btn" id="cfYes" type="button">تمام</button>
+    </div>
+  </div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden></div>
 
