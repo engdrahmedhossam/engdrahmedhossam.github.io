@@ -8,6 +8,34 @@
   var CLIENT_ID = '705708326525-1sadmhpn4h0kude78a5g0tg8qgsqpnt2.apps.googleusercontent.com';
   var SESS = '', SESS_EXP = 0, DEV = '', PAINTED = false;
   var $ = function (id) { return document.getElementById(id); };
+
+  /* one confirm dialog for the whole panel. Resolves true only when he presses the action. */
+  function qzConfirm(o) {
+    o = o || {};
+    return new Promise(function (resolve) {
+      var w = $('cfWrap'), sc = $('cfScrim'), t = $('cfTitle'), b = $('cfBody'), yes = $('cfYes'), no = $('cfNo');
+      if (!w || !yes || !no) { resolve(window.confirm((o.title || '') + (o.body ? ('\n' + o.body) : ''))); return; }
+      t.textContent = o.title || '';
+      b.textContent = o.body || '';
+      b.hidden = !o.body;
+      no.textContent = o.cancel || 'رجوع';
+      yes.textContent = o.ok || 'تمام';
+      yes.className = 'btn' + (o.danger ? ' danger' : '');
+      w.hidden = false;
+      function done(v) {
+        w.hidden = true;
+        yes.onclick = no.onclick = sc.onclick = null;
+        document.removeEventListener('keydown', onKey);
+        resolve(v);
+      }
+      function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') { done(false); } }
+      yes.onclick = function () { done(true); };
+      no.onclick = function () { done(false); };
+      sc.onclick = function () { done(false); };
+      document.addEventListener('keydown', onKey);
+      setTimeout(function () { try { no.focus({ preventScroll: true }); } catch (e) { } }, 30);
+    });
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
@@ -835,15 +863,14 @@
   function swAct(a, act, btn) {
     if (!a || !act) { return; }
     if (act === 'unlock') {
-      if (SW.armed !== a) {
-        SW.armed = a;
-        clearTimeout(SW.armT);
-        swLabel(a, 'متأكد؟', 1);
-        SW.armT = setTimeout(function () { SW.armed = ''; swLabel(a, 'حذف المحاولة', 0); }, 8000);
-        return;
-      }
-      SW.armed = ''; clearTimeout(SW.armT);
+      var row = ROWS.filter(function (r) { return r.attempt === a; })[0] || {};
+      qzConfirm({ title: 'حذف المحاولة؟', body: 'هتتشال محاولة «' + (String(row.name || '').trim() || 'الطالب') + '» ودرجته نهائي، ويبدأ الكويز من الأول.', ok: 'احذف', cancel: 'رجوع', danger: true })
+        .then(function (ok) { if (ok) { swDo(a, act, btn); } });
+      return;
     }
+    swDo(a, act, btn);
+  }
+  function swDo(a, act, btn) {
     var call = act === 'resume' ? 'adminResume' : (act === 'allow' ? 'adminAllow' : 'adminUnlock');
     if (btn) { btn.disabled = true; }
     api(call, { attempt: a }).then(function (j) {
@@ -955,10 +982,14 @@
   }
   /* the button asks the server, then re-reads the quiz list and lets THAT decide the badge.
      a failed or unconfirmed press leaves the card exactly as it was and says so in Arabic. */
-  function toggleQuiz(id, btn, done) {
+  async function toggleQuiz(id, btn, done) {
     var q = qById(id); if (!q) { return; }
     var want = !isOpen(q);
-    if (!confirm(want ? ('تفتح كويز «' + (q.title || id) + '» للطلاب؟') : ('تقفل كويز «' + (q.title || id) + '»؟ الطلبة مش هيقدروا يدخلوه بعد كده، والنتايج تفضل زي ما هي.'))) { return; }
+    var nm = q.title || id;
+    var go = await qzConfirm(want
+      ? { title: 'فتح الكويز؟', body: 'هيظهر للطلاب على «' + nm + '» ويقدروا يدخلوا.', ok: 'افتح', cancel: 'رجوع' }
+      : { title: 'قفل الكويز؟', body: 'الطلبة مش هيقدروا يدخلوا «' + nm + '» بعد كده، والنتايج زي ما هي.', ok: 'اقفل', cancel: 'رجوع', danger: true });
+    if (!go) { return; }
     var lbl = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = 'بحفظ…'; }
     function back() { if (btn) { btn.disabled = false; btn.textContent = lbl; } }
@@ -1115,6 +1146,7 @@
     if ($('qsRetry')) { $('qsRetry').onclick = run; }
     run();
   }
+
   function openQuizSheet(id) {
     var q = qById(id); if (!q) { return; }
     var m = META[id] || {};
@@ -1169,14 +1201,17 @@
       return s ? Number(s) : 0;
     }
     api('quizMetaSet', { quiz: id }).then(function (r) { if (r && r.ok) { qmPaint(r); } }).catch(function () {});
-    $('qmSave').onclick = function () {
+    $('qmSave').onclick = async function () {
       var per = qmNum($('qmPer').value), mins = qmNum($('qmMin').value);
       var ch = String($('qmCh').value || '').replace(/\s+/g, ' ').trim();
       if (!(per >= 5 && per <= 50)) { qmSay('الأسئلة لكل طالب لازم تكون من 5 لـ 50.', true); return; }
       if (qmState.bank && per > qmState.bank) { qmSay('البنك فيه ' + qmState.bank + ' سؤال بس — قلّل العدد.', true); return; }
       if (!(mins >= 1 && mins <= 240)) { qmSay('المدة لازم تكون من دقيقة لـ 240 دقيقة.', true); return; }
       if (ch.length > 60) { qmSay('المادة طويلة — 60 حرف كحد أقصى.', true); return; }
-      if (qmState.warn && !confirm(qmState.warn + '\n\nأحفظ التعديل؟')) { return; }
+      if (qmState.warn) {
+        var okw = await qzConfirm({ title: 'أحفظ التعديل؟', body: qmState.warn, ok: 'احفظ', cancel: 'رجوع' });
+        if (!okw) { return; }
+      }
       var b = this; b.disabled = true; b.textContent = 'بحفظ…';
       api('quizMetaSet', { quiz: id, perAttempt: per, minutes: mins, chapter: ch }).then(function (r) {
         b.disabled = false; b.textContent = 'احفظ الإعدادات';
@@ -1251,13 +1286,17 @@
       }
     }).catch(function () { if ($('qMsg')) { $('qMsg').textContent = 'مش قادر أقرا المواعيد المحفوظة للكويز ده.'; } });
     $('qTrial').onclick = doTrial;
-    $('qDel').onclick = function () {
-      api('quizDeletePreview', { id: id }).then(function (pv) {
+    $('qDel').onclick = async function () {
+      api('quizDeletePreview', { id: id }).then(async function (pv) {
         if (!pv || !pv.ok) { alert('مش قادر أقرا الكويز ده.'); return; }
         var n = Number(pv.attempts) || 0;
-        var what = n ? ('ومعاه ' + n + ' نتيجة طالب هتتشال كمان.') : 'ومفيش نتايج طلبة عليه.';
-        if (!confirm('هتحذف «' + (pv.title || q.title || id) + '» خالص؟\n' + what + '\nمفيش رجوع بعد كده.')) { return; }
-        if (n > 0 && !confirm('تأكيد تاني: ' + n + ' نتيجة طالب هتتشال نهائي.')) { return; }
+        var what = n ? ('ومعاه ' + n + ' نتيجة طالب هتتشال معاه.') : 'ومفيش نتايج طلبة عليه.';
+        var go = await qzConfirm({
+          title: 'حذف الكويز؟',
+          body: 'هيتشال «' + (pv.title || q.title || id) + '» خالص، ' + what + ' مفيش رجوع بعد كده.',
+          ok: 'احذف', cancel: 'رجوع', danger: true
+        });
+        if (!go) { return; }
         api('quizDelete', { id: id }).then(function (r) {
           if (r && r.ok) { if (id === QUIZ) { QUIZ = ''; lsd(QK); } location.reload(); return; }
           var e = (r && r.error) || '';
@@ -1390,9 +1429,10 @@
   function loadBooks() {
     return api('books').then(function (r) { if (r && r.ok && r.list) { BOOKS = r.list; renderBooks(); } }).catch(function () { var bm = $('bookMsg'); if (bm) { bm.textContent = 'مش قادر أجيب مكتبتك — جرّب تحديث الصفحة.'; } });
   }
-  function delBook(id) {
+  async function delBook(id) {
     var bk = bookById(id); if (!bk) { return; }
-    if (!confirm('تمسح «' + bk.name + '» من مكتبتك؟ الكويزات اللي عملتها منه مش هتتأثر.')) { return; }
+    var go = await qzConfirm({ title: 'حذف الكتاب؟', body: 'هيتشال «' + bk.name + '» من مكتبتك. الكويزات اللي عملتها منه مش هتتأثر.', ok: 'احذف', cancel: 'رجوع', danger: true });
+    if (!go) { return; }
     api('bookDel', { id: id }).then(function (r) {
       if (r && r.ok) { var m = $('bookMsg'); if (m) { m.textContent = 'اتمسح: ' + bk.name; } loadBooks(); }
       else { var m2 = $('bookMsg'); if (m2) { m2.textContent = 'مش قادر أمسحه: ' + ((r && r.error) || 'خطأ'); } }
@@ -1621,7 +1661,7 @@
       '<div class="k" style="margin-inline-start:12px"><b>م. أحمد حسام</b><span>لوحة المشرف · حساب جوجل واحد بس</span></div>' +
       '<button class="btn sec sm" id="avaBtn" type="button">' + (av ? 'غيّر' : 'صورة') + '</button></div>' +
       '<button class="btn danger full" id="outBtn" type="button">تسجيل الخروج</button>';
-    if ($('outBtn')) { $('outBtn').onclick = function () { if (confirm('تخرج من اللوحة على الجهاز ده؟')) { doLogout(); } }; }
+    if ($('outBtn')) { $('outBtn').onclick = function () { qzConfirm({ title: 'تخرج من اللوحة؟', body: 'هترجع تسجّل دخول تاني على الجهاز ده.', ok: 'اخرج', cancel: 'رجوع' }).then(function (ok) { if (ok) { doLogout(); } }); }; }
     if ($('avaBtn')) { $('avaBtn').onclick = pickAvatar; }
     var bn = $('buildNum');
     if (bn) { bn.textContent = (window.QZ_ADMIN_BUILD || '—') + ' · ' + (window.QZ_BUILD || ''); }
