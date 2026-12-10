@@ -484,7 +484,7 @@
         tb.disabled = false;
         if (!j || !j.ok) { if ($('trialMsg')) { $('trialMsg').textContent = 'مش قادر أجهّز التجربة دلوقتي.'; } return; }
         if ($('trialMsg')) { $('trialMsg').textContent = 'اتفتحت تجربة في تاب جديد — مفيش صف بيتسجل.'; }
-        window.open('https://ah5131555-png.github.io/quiz/?trial=' + j.trial, '_blank');
+        window.open('https://engdrahmedhossam.github.io/?trial=' + j.trial, '_blank');
       }).catch(function () { tb.disabled = false; if ($('trialMsg')) { $('trialMsg').textContent = 'مشكلة في الاتصال.'; } });
     }; }
     var sb = $('schBtn');
