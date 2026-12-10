@@ -982,7 +982,13 @@
         draft = null;
         loadMeta();
         api('quizzes').then(function (qj) {
-          if (qj && qj.ok && qj.liveId) { try { localStorage.setItem('qz_quiz', qj.liveId); } catch (e6) {} }
+          if (qj && qj.ok && qj.liveId) {
+            try { localStorage.setItem('qz_quiz', qj.liveId); } catch (e6) {}
+            /* each quiz carries its own open state: clear it for the one just published */
+            return api('adminClose', { on: false, quiz: qj.liveId }).then(function () {
+              setTimeout(function () { location.reload(); }, 700);
+            }).catch(function () { setTimeout(function () { location.reload(); }, 700); });
+          }
           setTimeout(function () { location.reload(); }, 700);
         }).catch(function () { setTimeout(function () { location.reload(); }, 700); });
       } else {
