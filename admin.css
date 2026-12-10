@@ -267,3 +267,17 @@ body{overscroll-behavior-y:none}
 .lng span{position:relative}
 .lng span:after{content:"";position:absolute;top:-7px;bottom:-7px;left:-2px;right:-1px}
 .lng span:last-child:after{left:-1px;right:-2px}
+
+/* ---- decorative shape background (panel only, CSS-only, no backend write) ---- */
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Cpath d='M42 2 L82 42 L42 82 L2 42 Z' fill='none' stroke='%23dcbc73' stroke-opacity='.16'/%3E%3Ccircle cx='42' cy='42' r='11' fill='none' stroke='%23dcbc73' stroke-opacity='.16'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Ccircle cx='40' cy='46' r='33' fill='%23dcbc73' fill-opacity='.05'/%3E%3Ccircle cx='112' cy='104' r='45' fill='%236cc3b3' fill-opacity='.05'/%3E%3C/svg%3E"),
+    radial-gradient(900px 520px at 12% -10%, rgba(220,188,115,.10), transparent 60%),
+    radial-gradient(760px 460px at 100% 0%, rgba(108,195,179,.08), transparent 62%);
+  background-size:84px 84px,160px 160px,auto,auto;
+  background-repeat:repeat,repeat,no-repeat,no-repeat;
+  background-position:0 0,0 0,0 0,0 0;
+}
+.pg{position:relative;z-index:1}
