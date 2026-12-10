@@ -1,4 +1,10 @@
 /* Quiz — student page. */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;max-width:430px;margin:0 auto}
+body{font-family:'IBM Plex Sans Arabic','IBM Plex Sans',sans-serif;background:#F5F7FC;color:#101D3A;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+.pg{position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column}
+
 /* header */
 .hd{position:relative;background:linear-gradient(158deg,#1455C0,#1A63D6 60%,#1455C0);color:#fff;padding:0 16px 20px;overflow:hidden}
 .hd:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;inset-inline-start:-70px;top:-110px;background:radial-gradient(circle,rgba(19,189,169,.22),rgba(19,189,169,0) 70%)}
