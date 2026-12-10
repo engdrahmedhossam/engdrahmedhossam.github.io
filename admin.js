@@ -1128,7 +1128,7 @@
     var title = (q && (q.title || q.id)) || id;
     sheetOpen('<h3>' + esc(title) + '</h3>' +
       '<div class="meta" id="qsMeta">بجيب الأسئلة…</div>' +
-      '<div id="qsList"><div class="empty"><b>لحظة</b><span>بجيب أسئلة الكويز من السيرفر…</span></div></div>' +
+      '<div id="qsList">' + qsSkel() + '</div>' +
       '<button class="btn sec full" id="qsRetry" type="button" hidden>جرّب تاني</button>');
     function run() {
       if ($('qsMeta')) { $('qsMeta').textContent = 'بجيب الأسئلة…'; }
@@ -1147,6 +1147,14 @@
     run();
   }
 
+  /* skeleton rows for a list that is still loading: same shape as the real row, no spinner */
+  function qsSkel() {
+    var one = '<div class="skq"><div class="sk" style="height:12px;width:64%"></div>' +
+      '<div class="sk" style="height:9px;width:88%;margin-top:10px"></div>' +
+      '<div class="sk" style="height:9px;width:72%;margin-top:7px"></div>' +
+      '<div class="sk" style="height:9px;width:80%;margin-top:7px"></div></div>';
+    return one + one + one;
+  }
   function openQuizSheet(id) {
     var q = qById(id); if (!q) { return; }
     var m = META[id] || {};
