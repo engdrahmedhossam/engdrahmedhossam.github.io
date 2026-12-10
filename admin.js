@@ -599,7 +599,9 @@
     };
     $('qSched').onclick = function () {
       function toSec(v) { if (!v) { return 0; } var d = new Date(v); var x = Math.floor(d.getTime() / 1000); return isNaN(x) ? 0 : x; }
-      var o = toSec($('qOpen').value), c = toSec($('qClose').value);
+      var oRaw = $('qOpen').value, cRaw = $('qClose').value;
+      var o = toSec(oRaw), c = toSec(cRaw);
+      if (cRaw && c && c <= o) { $('qMsg').textContent = 'وقت الإقفال لازم يكون بعد وقت الفتح — لو مش عايز قفل تلقائي سيب خانة الإقفال فاضية.'; return; }
       var b = this; b.disabled = true; b.textContent = 'بحفظ…';
       api('schedSet', { open: o, close: c, quiz: id }).then(function (r) {
         b.disabled = false; b.textContent = 'احفظ المواعيد';
@@ -616,7 +618,13 @@
       var saved = [];
       if (j.sched.open) { saved.push('يفتح ' + hm(j.sched.open)); }
       if (j.sched.close) { saved.push('يقفل ' + hm(j.sched.close)); }
-      if ($('qMsg')) { $('qMsg').textContent = saved.length ? ('المحفوظ دلوقتي: ' + saved.join(' · ')) : 'مفيش مواعيد محفوظة للكويز ده — يفتح ويقفل بإيدك.'; }
+      if ($('qMsg')) {
+        if (j.sched.open && j.sched.close && Number(j.sched.close) <= Number(j.sched.open)) {
+          $('qMsg').textContent = 'المواعيد المحفوظة متساوية أو معكوسة — الكويز هيفتح ويقفل في نفس اللحظة. ظبطها واحفظ تاني.';
+        } else {
+          $('qMsg').textContent = saved.length ? ('المحفوظ دلوقتي: ' + saved.join(' · ')) : 'مفيش مواعيد محفوظة للكويز ده — يفتح ويقفل بإيدك.';
+        }
+      }
     }).catch(function () { });
     $('qTrial').onclick = doTrial;
     $('qDel').onclick = function () {
