@@ -147,8 +147,21 @@
     showSignIn('');
     var g = $('gbtn'); if (g) { g.setAttribute('data-ready', '0'); }
   }
-  uiSignedIn(!!SESS);
-  if (SESS) { loadGis(); } else { showSignIn(''); }
+  (function bootGate() {
+    if (!SESS) { showSignIn(''); return; }
+    var ap = document.getElementById('app'); if (ap) { ap.style.display = 'none'; }
+    var sg = document.getElementById('sgn'); if (sg) { sg.style.display = 'none'; }
+    var sk = document.createElement('div');
+    sk.id = 'bootSkel';
+    sk.style.cssText = 'padding:22px 16px;color:#9fb0c4;font-size:13px;text-align:center';
+    sk.textContent = 'بيفتح…';
+    document.body.appendChild(sk);
+    loadGis();
+    window.__bootHold = function (ok) {
+      var s2 = document.getElementById('bootSkel'); if (s2) { s2.remove(); }
+      if (!ok) { showSignIn('الجلسة انتهت — ادخل تاني بحساب جوجل.'); }
+    };
+  })();
 
   function api(action, payload) {
     var body = Object.assign({ action: action, admin: SESS }, payload || {});
@@ -347,10 +360,12 @@
       $('net').style.display = 'none';
       if (!d || !d.ok) {
         badKey++;
+        if (window.__bootHold) { window.__bootHold(false); window.__bootHold = null; return; }
         if (badKey >= 2) { showSignIn('الجلسة انتهت — ادخل تاني بحساب جوجل.'); return; }
         return;
       }
       badKey = 0;
+      if (window.__bootHold) { window.__bootHold(true); window.__bootHold = null; uiSignedIn(true); }
       if (d.same) { $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : ''; return; }
       if (d.v) window.__v = d.v;
       render(d);
