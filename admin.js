@@ -634,18 +634,6 @@
       };
     });
   }
-  function restoreDet() {
-    if (!OPEN_DET) { return; }
-    var card = document.querySelector(".lrow[data-a='" + OPEN_DET + "']");
-    if (!card) { return; }
-    var nx = card.nextElementSibling;
-    if (nx && nx.classList.contains('detrow')) { return; }
-    var box = document.createElement('div');
-    box.className = 'detrow'; box.setAttribute('data-det', OPEN_DET);
-    card.parentNode.insertBefore(box, card.nextSibling);
-    fillDet(OPEN_DET);
-  }
-
   /* ---------- students ---------- */
   function renderStudents() {
     var box = $('studentsList'); if (!box) { return; }
@@ -710,13 +698,20 @@
       }
       QUIZZES.forEach(function (q) { loadMeta(q.id); });
       renderQuizCards(); renderHero();
-    }).catch(function () { });
+    }).catch(function () {
+      if (QUIZZES.length) { return; }
+      var qs = $('quizSub'); if (qs) { qs.textContent = 'مش قادر أجيب الكويزات — جرّب تحديث الصفحة'; }
+      var qb = $('quizCards');
+      if (qb && !qb.querySelector('.qcard')) { qb.innerHTML = '<div class="empty"><b>مش قادر أجيب الكويزات</b><span>السيرفر ما ردّش — اسحب الصفحة تحت لتحديث.</span></div>'; }
+    });
   }
   function loadMeta(id) {
     if (META[id] && META[id].__loaded) { return; }
     api('meta', { quiz: id }).then(function (m) {
-      if (m && m.ok) { m.__loaded = 1; META[id] = m; renderQuizCards(); renderHero(); }
-    }).catch(function () { });
+      if (m && m.ok) { m.__loaded = 1; META[id] = m; renderQuizCards(); renderHero(); return; }
+      META[id] = Object.assign(META[id] || {}, { __err: 1 });
+      renderQuizCards(); renderHero();
+    }).catch(function () { META[id] = Object.assign(META[id] || {}, { __err: 1 }); renderQuizCards(); renderHero(); });
   }
   function renderQuizCards() {
     var box = $('quizCards'); if (!box) { return; }
@@ -731,6 +726,7 @@
       var m = META[q.id] || {};
       var open = isOpen(q);
       var facts = [];
+      if (m.__err) { facts.push('مش قادر أجيب تفاصيل الكويز — جرّب تحديث الصفحة'); }
       if (m.bank) { facts.push(m.bank + ' سؤال في البنك'); }
       if (m.count) { facts.push(m.count + ' لكل طالب'); }
       if (m.minutes) { facts.push(m.minutes + ' دقيقة'); }
@@ -940,7 +936,7 @@
           $('qMsg').textContent = saved.length ? ('المحفوظ دلوقتي: ' + saved.join(' · ')) : 'مفيش مواعيد محفوظة للكويز ده — يفتح ويقفل بإيدك.';
         }
       }
-    }).catch(function () { });
+    }).catch(function () { if ($('qMsg')) { $('qMsg').textContent = 'مش قادر أقرا المواعيد المحفوظة للكويز ده.'; } });
     $('qTrial').onclick = doTrial;
     $('qDel').onclick = function () {
       api('quizDeletePreview', { id: id }).then(function (pv) {
@@ -1079,7 +1075,7 @@
     ls('qz_book', b.id);
   }
   function loadBooks() {
-    return api('books').then(function (r) { if (r && r.ok && r.list) { BOOKS = r.list; renderBooks(); } }).catch(function () { });
+    return api('books').then(function (r) { if (r && r.ok && r.list) { BOOKS = r.list; renderBooks(); } }).catch(function () { var bm = $('bookMsg'); if (bm) { bm.textContent = 'مش قادر أجيب مكتبتك — جرّب تحديث الصفحة.'; } });
   }
   function delBook(id) {
     var bk = bookById(id); if (!bk) { return; }
@@ -1087,7 +1083,7 @@
     api('bookDel', { id: id }).then(function (r) {
       if (r && r.ok) { var m = $('bookMsg'); if (m) { m.textContent = 'اتمسح: ' + bk.name; } loadBooks(); }
       else { var m2 = $('bookMsg'); if (m2) { m2.textContent = 'مش قادر أمسحه: ' + ((r && r.error) || 'خطأ'); } }
-    }).catch(function () { });
+    }).catch(function () { var m3 = $('bookMsg'); if (m3) { m3.textContent = 'مشكلة في الاتصال — الكتاب زي ما هو.'; } });
   }
   if ($('bookSel')) { $('bookSel').onchange = showBook; }
   if ($('bookAddBtn')) {
