@@ -265,39 +265,41 @@ details.more[open] summary{margin-bottom:var(--s3)}
 .detrow .ok,.detrow .no,.detrow .bl{border-top:1px solid var(--soft2);padding-top:8px;margin-top:8px;font-size:12.5px}
 .detrow .ok b{color:var(--ok-tx)}.detrow .no b{color:var(--danger)}.detrow .bl b{color:var(--tx3)}
 
-/* dock — liquid glass: a floating frosted pill with one glass highlight that slides to the active item.
-   The dock's own box and padding are unchanged, so nothing behind it moves. */
-.dock{position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;background:transparent;box-shadow:none;
-  display:flex;justify-content:space-between;padding:9px 14px calc(9px + env(safe-area-inset-bottom));z-index:30}
-.dock::before{content:'';position:absolute;inset:-18px 0 0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(247,245,242,0),rgba(247,245,242,.85) 55%,var(--canvas))}
-.dock::after{content:'';position:absolute;inset:4px 8px calc(4px + env(safe-area-inset-bottom));border-radius:999px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(250,248,245,.6));
-  -webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);
-  border:1px solid rgba(255,255,255,.85);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(255,255,255,.5),0 0 0 1px rgba(33,32,28,.045),
-    0 10px 26px -14px rgba(33,32,28,.42),0 22px 44px -30px rgba(33,32,28,.55)}
-#dockInd{position:absolute;left:0;top:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:0;border-radius:999px;z-index:0;opacity:0;pointer-events:none;
-  background:radial-gradient(120% 150% at 50% -20%,rgba(255,255,255,.99),rgba(222,211,255,.97) 46%,rgba(190,176,246,.94));
-  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 10px rgba(255,255,255,.7),0 0 0 1px rgba(255,255,255,.95),0 0 0 2px rgba(150,130,232,.4),
-    0 9px 20px -8px rgba(110,86,207,.5),0 0 26px -2px rgba(110,86,207,.35);
-  filter:drop-shadow(0 5px 12px rgba(110,86,207,.26));
-  transition:transform 420ms cubic-bezier(.22,1,.36,1),width 420ms cubic-bezier(.22,1,.36,1),opacity 220ms linear}
-#dockInd::after{content:'';position:absolute;left:16%;right:16%;top:2px;height:44%;border-radius:999px;
-  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));filter:blur(.5px)}
-.dock button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:500;
-  color:var(--sand-9);padding:7px 0 5px;border-radius:999px;background:transparent;
-  transition:color 280ms var(--ease),transform 340ms var(--ease)}
-.dock button svg{transition:filter 280ms var(--ease),transform 340ms var(--ease)}
-.dock button.on{color:var(--brand-tx);font-weight:700;background:transparent}
-.dock button.on svg{filter:drop-shadow(0 2px 7px rgba(110,86,207,.4));transform:translateY(-1px)}
-html[data-theme="dark"] .dock::before{background:linear-gradient(180deg,rgba(17,17,16,0),rgba(17,17,16,.85) 55%,var(--canvas))}
-html[data-theme="dark"] .dock::after{background:linear-gradient(180deg,rgba(42,42,40,.86),rgba(26,26,25,.66));border-color:rgba(255,255,255,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 26px -14px rgba(0,0,0,.65),0 22px 44px -30px rgba(0,0,0,.7)}
-html[data-theme="dark"] #dockInd{background:radial-gradient(125% 130% at 50% 0%,rgba(126,108,208,.6),rgba(92,78,172,.44) 55%,rgba(70,58,140,.3));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 0 0 1px rgba(179,163,240,.32),0 8px 22px -10px rgba(110,86,207,.55),0 0 26px -4px rgba(110,86,207,.35)}
-html[data-theme="dark"] .dock button{color:var(--tx3)}
-html[data-theme="dark"] .dock button.on{color:var(--violet-11)}
+/* dock — style 1 from the reference video, measured from the frames.
+   Bar: height = 0.174 x its width, fully rounded pill, surface rgb(0,38,45), 1px teal rim on top.
+   Indicator: an oval 0.91 x the item slot wide and 0.83 x the bar tall, centred in the bar,
+   fill rgb(3,79,89) with a lighter top edge rgb(33,100,106), rim rgb(38,107,117), glow ~0.25 x its width. */
+.dock{--dockW:calc(min(100vw,430px) - 16px);--dockH:clamp(60px,calc(var(--dockW) * .174),76px);
+  position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;background:transparent;
+  height:calc(var(--dockH) + 10px + env(safe-area-inset-bottom));
+  padding:0 8px calc(10px + env(safe-area-inset-bottom));
+  display:flex;justify-content:space-between;align-items:stretch;z-index:30}
+.dock::before{content:'';position:absolute;inset:-22px 0 0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(247,245,242,0),rgba(247,245,242,.86) 58%,var(--canvas))}
+.dock::after{content:'';position:absolute;inset:0 8px calc(10px + env(safe-area-inset-bottom));border-radius:999px;pointer-events:none;z-index:0;
+  background:rgba(0,33,40,.97);
+  -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
+  border:1px solid rgba(126,208,216,.14);
+  box-shadow:inset 0 1px 0 rgba(150,225,232,.36),inset 0 -1px 0 rgba(126,208,216,.12),
+    0 12px 26px -14px rgba(0,20,26,.6),0 24px 48px -34px rgba(0,20,26,.5)}
+#dockInd{position:absolute;left:0;top:calc(var(--dockH) * .085);height:calc(var(--dockH) * .83);width:0;border-radius:999px;z-index:1;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(37,110,116,.9),rgba(3,86,97,.88) 46%,rgba(2,72,84,.88));
+  box-shadow:inset 0 1px 0 rgba(165,235,242,.62),inset 0 -6px 12px rgba(0,20,28,.22),0 0 0 1px rgba(56,145,157,.78),
+    0 0 20px rgba(60,200,215,.32),0 0 40px rgba(60,200,215,.16);
+  transition:transform 420ms cubic-bezier(.22,1,.36,1),width 420ms cubic-bezier(.22,1,.36,1),opacity 200ms linear}
+#dockInd::after{content:'';position:absolute;left:20%;right:20%;top:2px;height:34%;border-radius:999px;
+  background:linear-gradient(180deg,rgba(190,240,245,.34),rgba(190,240,245,0));filter:blur(1px)}
+.dock button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:calc(var(--dockH) * .10);height:var(--dockH);padding:0;border-radius:999px;background:transparent;
+  color:#7f9aa4;font-size:calc(var(--dockW) * .030);font-weight:500;line-height:1;
+  transition:color 280ms var(--ease)}
+.dock button svg{width:calc(var(--dockW) * .047);height:calc(var(--dockW) * .047);transition:filter 280ms var(--ease)}
+.dock button.on{color:#b0ccd3;font-weight:600}
+.dock button.on svg{color:#c2e6ec;filter:drop-shadow(0 0 6px rgba(80,215,230,.5))}
+html[data-theme="dark"] .dock::before{background:linear-gradient(180deg,rgba(17,17,16,0),rgba(17,17,16,.86) 58%,var(--canvas))}
+html[data-theme="dark"] .dock::after{background:rgba(0,28,34,.97);border-color:rgba(126,208,216,.16)}
+html[data-theme="dark"] .dock button{color:#7f9aa4}
+html[data-theme="dark"] .dock button.on{color:#b0ccd3}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(24,23,20,.42);z-index:40;animation:fadein 160ms var(--ease)}
