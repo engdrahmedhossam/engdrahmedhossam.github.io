@@ -409,7 +409,10 @@
     var d = detData[a];
     if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
     var esN = Number(d.essayN) || 0, esM = Number(d.essayMarked) || 0;
-    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' من ' + d.total + '</b>';
+    var itemsN = (d.items || []).length, totN = Number(d.total) || itemsN, missN = Math.max(0, totN - itemsN), storedN = Number(d.score) || 0;
+    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · من ' + itemsN + ' سؤال</b>';
+    h += "<div class='meta'>الدرجة المسجّلة للطالب: " + storedN + ' من ' + totN +
+      (missN ? ' · ' + missN + ' سؤال من الكويز الأصلي مش موجود في بنك الأسئلة الحالي، فمش ظاهر تحت' : '') + '</div>';
     if (esN) { h += "<div class='meta'>مقالي: " + esN + ' — اتصحح منهم ' + esM + '</div>'; }
     h += '</div>';
     (d.items || []).forEach(function (it) {
@@ -1016,14 +1019,14 @@
       live: 'المحاولات المباشرة', quick: 'إجراءات سريعة', noAttempts: 'لا توجد محاولات بعد', noAttemptsSub: 'ستظهر هنا محاولات الطلاب لحظة دخولهم.',
       noQuiz: 'لا يوجد كويز نشط', noQuizSub: 'لم يبدأ أي كويز بعد. ابدأ كويزاً لتظهر المحاولات هنا.', startQuiz: 'ابدأ كويزاً', quizSettings: 'إعدادات الكويز',
       home: 'الرئيسية', attempts: 'المحاولات', quizzes: 'الكويزات', grading: 'التصحيح', more: 'المزيد',
-      reports: 'التقارير', manageQuizzes: 'إدارة الكويزات', settings: 'الإعدادات' },
+      reports: 'التقارير', manageQuizzes: 'إدارة الكويزات', settings: 'الإعدادات', closedQuiz: 'مقفول' },
     en: { appName: 'Quiz Platform', appSub: 'Supervisor Panel', greet: 'Welcome, Eng. Ahmed Hossam', greetSub: 'Main dashboard',
       total: 'Total attempts', submitted: 'Submitted', inProgress: 'In progress', needsReview: 'Needs review',
       active: 'Active', students: 'students', questions: 'questions', minutes: 'minutes', completion: 'Completion', viewDetails: 'View details',
       live: 'Live attempts', quick: 'Quick actions', noAttempts: 'No attempts yet', noAttemptsSub: 'Student attempts appear here the moment they join.',
       noQuiz: 'No active quiz', noQuizSub: 'No quiz has started yet. Start one to see attempts here.', startQuiz: 'Start a quiz', quizSettings: 'Quiz settings',
       home: 'Home', attempts: 'Attempts', quizzes: 'Quizzes', grading: 'Grading', more: 'More',
-      reports: 'Reports', manageQuizzes: 'Manage quizzes', settings: 'Settings' }
+      reports: 'Reports', manageQuizzes: 'Manage quizzes', settings: 'Settings', closedQuiz: 'Closed' }
   };
   function L_(k) { return (L[LANG] && L[LANG][k]) || k; }
 
@@ -1041,12 +1044,29 @@
       statCard(act, 'inProgress', 'orange', 'clock') + statCard(rev, 'needsReview', 'purple', 'alert');
     renderQuizCard(own, sub);
   }
+  function loadQuizFromRegistry() {
+    api('quizList').then(function (j) {
+      var list = (j && j.ok && j.list) ? j.list : null;
+      if (!list || !list.length) { return; }
+      var last = list[list.length - 1];
+      window.__quizClosed = (last.closed === true) || (last.live !== true);
+      window.__qtitle = String(last.title || '');
+      if (window.__qtitle) { renderStats(window.__rows || []); }
+      return api('meta', { quiz: last.id }).then(function (m) {
+        if (!m || !m.ok) { return; }
+        window.__meta = m;
+        if (m.title) { window.__qtitle = String(m.title); }
+        renderStats(window.__rows || []);
+      });
+    }).catch(function () {});
+  }
   function renderQuizCard(own, sub) {
     var box = $('dashQuiz');
     if (!box) { return; }
     var m = window.__meta || {};
     var title = String(window.__qtitle || m.title || '');
     if (!title) {
+      if (!window.__quizFallbackDone) { window.__quizFallbackDone = 1; loadQuizFromRegistry(); }
       box.innerHTML = '<div class="noquiz"><div class="eic">' + ICO.empty + '</div><b>' + esc(L_('noQuiz')) + '</b><span>' + esc(L_('noQuizSub')) + '</span>' +
         '<button class="btn1" id="nqStart" type="button">' + esc(L_('startQuiz')) + '</button>' +
         '<button class="ghost" id="nqSet" type="button">' + esc(L_('quizSettings')) + '</button></div>';
@@ -1060,7 +1080,7 @@
       (m.minutes ? '<span class="chip">' + ICO.timer + esc(String(m.minutes)) + ' ' + esc(L_('minutes')) + '</span>' : '');
     box.innerHTML = '<div class="quiz"><div class="qh"><div><div class="n" dir="auto">' + esc(title) + '</div>' +
       '<div class="latin" dir="auto">' + esc(m.sub || '') + '</div></div>' +
-      '<div class="badge"><i></i>' + esc(L_('active')) + '</div></div>' +
+      '<div class="badge' + (window.__quizClosed ? ' isclosed' : '') + '"><i></i>' + esc(window.__quizClosed ? L_('closedQuiz') : L_('active')) + '</div></div>' +
       '<div class="chips">' + chips + '</div>' +
       '<div class="pb"><div class="l"><span>' + esc(L_('completion')) + '</span><b>' + pct + '%</b></div>' +
       '<div class="track"><i style="width:' + pct + '%"></i></div></div>' +
