@@ -3,26 +3,30 @@
 (function () {
   'use strict';
 
-  var EXEC = (window.QZ_EXEC || '').trim();
-  var KEY_STORE = 'qz_admin_k';
+  var EXEC = (window.QZ_ADMIN_EXEC || window.QZ_EXEC || '').trim();
   var CACHE_KEY = 'qz_board_cache';
-  var TOK = '';
-  var BAKED_KEY = 'n7rBQx60A5QGVRpl4y6DdwCK06IMLln9';
-
-  (function readKey() {
-    var h = String(location.hash || '');
-    var m = h.match(/[#&]k=([A-Za-z0-9_-]{8,})/) || String(location.search || '').match(/[?&](?:admin|k)=([A-Za-z0-9_-]{8,})/);
-    if (m) {
-      TOK = m[1];
-      try { localStorage.setItem(KEY_STORE, TOK); } catch (e) {}
-      try { history.replaceState(null, '', location.pathname); } catch (e2) {}
-      return;
-    }
-    try { TOK = localStorage.getItem(KEY_STORE) || ''; } catch (e3) { TOK = ''; }
-    if (!TOK) {
-      try { TOK = String(window.QZ_ADMIN_KEY || BAKED_KEY || ''); } catch (e4) { TOK = ''; }
-      if (TOK) { try { localStorage.setItem(KEY_STORE, TOK); } catch (e5) {} }
-    }
+  var SESS_STORE = 'qz_admin_s';
+  var SESS = '';
+  var SESS_EXP = 0;
+  var CLIENT_ID = '705708326525-1sadmhpn4h0kude78a5g0tg8qgsqpnt2.apps.googleusercontent.com';
+  /* the panel holds no key of any kind: it signs in with Google and keeps a
+     short-lived server session for this browser session only. */
+  function sessSave(s, exp) {
+    SESS = String(s || '');
+    SESS_EXP = Number(exp) || 0;
+    try {
+      if (SESS) { sessionStorage.setItem(SESS_STORE, JSON.stringify({ s: SESS, exp: SESS_EXP })); }
+      else { sessionStorage.removeItem(SESS_STORE); }
+    } catch (e) {}
+    try { window.QZ_ADMIN_SESS = SESS; } catch (e2) {}
+  }
+  (function sessRead() {
+    try {
+      var raw = sessionStorage.getItem(SESS_STORE) || '';
+      if (!raw) { return; }
+      var o = JSON.parse(raw);
+      if (o && o.s && Number(o.exp || 0) > Math.floor(Date.now() / 1000)) { sessSave(o.s, o.exp); }
+    } catch (e3) {}
   })();
 
   var DEV = '';
@@ -69,11 +73,80 @@
     var rb = document.getElementById('denRetry');
     if (rb) { rb.onclick = function () { rb.disabled = true; rb.textContent = '...'; location.reload(); }; }
   }
-  if (!TOK) { showDenied('اقفل الصفحة وافتحها تاني. لو رجعت نفس الرسالة ابعتلي صورة الشاشة دي.'); return; }
-  $('app').style.display = 'block';
+  function uiSignedIn(on) {
+    var sg = $('sgn'), ap = $('app'), nv = document.getElementById('nav');
+    if (sg) { sg.style.display = on ? 'none' : 'block'; }
+    if (ap) { ap.style.display = on ? 'block' : 'none'; }
+    if (nv) { nv.style.display = on ? '' : 'none'; }
+    if (!on) { try { renderNav(''); } catch (e) {} }
+  }
+  function showSignIn(msg) {
+    sessSave('', 0);
+    uiSignedIn(false);
+    var m = $('sgnMsg');
+    if (m) { m.textContent = msg || ''; }
+    var g = $('gbtn');
+    if (g && g.getAttribute('data-ready') === '1') { return; }
+    loadGis();
+  }
+  function loadGis() {
+    var g = $('gbtn');
+    if (!g) { return; }
+    if (window.google && window.google.accounts && window.google.accounts.id) { mountGis(); return; }
+    var ex = document.getElementById('gisjs');
+    if (ex) { ex.addEventListener('load', mountGis); return; }
+    var sc = document.createElement('script');
+    sc.id = 'gisjs'; sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.defer = true;
+    sc.onload = mountGis;
+    sc.onerror = function () { var m = $('sgnMsg'); if (m) { m.textContent = 'مش قادر أوصل لجوجل — اتأكد من النت وجرب تاني.'; } };
+    document.head.appendChild(sc);
+  }
+  function mountGis() {
+    var g = $('gbtn');
+    if (!g || !window.google || !window.google.accounts) { return; }
+    try {
+      google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        callback: function (resp) { doLogin(resp && resp.credential); },
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+      g.innerHTML = '';
+      google.accounts.id.renderButton(g, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ar', width: 260 });
+      g.setAttribute('data-ready', '1');
+    } catch (e) {}
+  }
+  function doLogin(idToken) {
+    var m = $('sgnMsg');
+    if (!idToken) { if (m) { m.textContent = 'الدخول مكتملش — جرب تاني.'; } return; }
+    if (m) { m.textContent = 'بفتح اللوحة…'; }
+    fetch(EXEC, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', cache: 'no-store',
+      body: JSON.stringify({ action: 'adminLogin', idToken: idToken, did: DEV })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.sess) {
+        var why = (j && j.error) === 'not_owner' ? 'الحساب ده مش حساب م. أحمد.' : ((j && j.error) === 'device' ? 'الجهاز ده مش مسموح.' : 'الدخول مرفوض.');
+        if (m) { m.textContent = why; }
+        return;
+      }
+      sessSave(j.sess, j.exp);
+      uiSignedIn(true);
+      window.__v = 0; load(); nextPoll(1000);
+    }).catch(function () { if (m) { m.textContent = 'مشكلة في الاتصال بالسيرفر.'; } });
+  }
+  function doLogout() {
+    var s = SESS;
+    sessSave('', 0);
+    try { if (window.google && google.accounts && google.accounts.id) { google.accounts.id.disableAutoSelect(); } } catch (e) {}
+    try { fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', cache: 'no-store', body: JSON.stringify({ action: 'adminLogout', admin: s, did: DEV }) }); } catch (e2) {}
+    showSignIn('');
+    var g = $('gbtn'); if (g) { g.setAttribute('data-ready', '0'); }
+  }
+  uiSignedIn(!!SESS);
+  if (SESS) { loadGis(); } else { showSignIn(''); }
 
   function api(action, payload) {
-    var body = Object.assign({ action: action, admin: TOK }, payload || {});
+    var body = Object.assign({ action: action, admin: SESS }, payload || {});
     body.did = DEV;
     return fetch(EXEC, {
       method: 'POST',
@@ -100,18 +173,17 @@
     } catch (e) { return t(ts); }
   }
   function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   /* ---------------- tabs ---------------- */
-  $('tabLive').onclick = function () { setTab('live'); };
-  $('tabQuiz').onclick = function () { setTab('quiz'); };
   function setTab(which) {
     var live = which === 'live';
-    $('tabLive').classList.toggle('on', live);
-    $('tabQuiz').classList.toggle('on', !live);
     $('paneLive').style.display = live ? 'block' : 'none';
     $('paneQuiz').style.display = live ? 'none' : 'block';
+    window.__pane = which;
+    renderNav(which);
     if (!live) { loadMeta(); if (!BOOKS.length) { loadBooks(); } }
   }
 
@@ -144,34 +216,26 @@
   var LBL = { active: 'داخل الكويز', locked: 'اتقفل', submitted: 'سلّم', expired: 'انتهى الوقت', blocked: 'موقوف', allowed: 'مسموح بالدخول' };
 
   function rowHtml(r) {
-    var h = "<div class='card' data-a='" + r.attempt + "'>";
-    h += "<div class='row'><div><div class='nm'>" + esc(r.name) +
-      "<span class='tag st-" + r.status + "'>" + (LBL[r.status] || r.status) + '</span>' +
-      (r.carry ? "<span class='tag carry'>من الكويز السابق — لسه بيحل</span>" : '') + '</div>';
-    var dparts = [];
-    if (r.devId) { dparts.push(esc(r.devId)); } else if (r.dev || r.devIp) { dparts.push('جهاز مش معروف'); }
-    if (r.dev) { dparts.push(esc(r.dev)); }
-    if (r.devIp) { dparts.push(esc(r.devIp)); }
-    if (dparts.length) { h += "<div class='dev'>" + dparts.join(' · ') + '</div>'; }
-    h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' من ' + r.total) : '') + '</div></div>';
-    if (r.fpN) { h += "<div class='fp'>⚠ نفس الشبكة/نوع الموبايل مع " + esc(r.fpN) + ' طالب</div>'; }
-    if (r.cheat) { h += "<div class='cheat'>غش محتمل<div class='cheatw'>" + esc(r.cheatWhy) + '</div></div>'; }
-    var esLine = '';
-    if (Number(r.essayN) > 0) {
-      var esLeft = Number(r.essayN) - (Number(r.essayMarked) || 0);
-      esLine = ' · مقالي ' + r.essayN + (esLeft > 0 ? (' (لسه ' + esLeft + ')') : ' ✓');
-    }
-    h += "<div class='meta'>" + esc(r.group || '—') + ' · ' + progTxt(r) + esLine +
-      '<br>بدأ ' + tday(r.started) + (r.finished ? (' · انتهى ' + tday(r.finished)) : '') +
-      (r.why ? (' · ' + esc(r.why)) : '') + (r.resumeUntil ? ' · مسموح بالاستكمال' : '') + '</div>';
-    if (r.note) { h += "<div class='note'>رسالة الطالب: " + esc(r.note) + '</div>'; }
-    h += "<div class='tools' style='margin-top:9px'>";
-    if (r.status === 'blocked') { h += "<button class='btn green sm' data-act='allow' data-a='" + r.attempt + "'>اسمح بالدخول</button>"; }
-    h += "<button class='btn sm' data-act='del' data-a='" + r.attempt + "'>فتح/حذف</button>";
-    h += "<button class='btn sm' data-act='det' data-a='" + r.attempt + "'>الأخطاء</button>";
-    h += "<button class='btn sm' data-act='res' data-a='" + r.attempt + "'>استكمال</button>";
-    h += '</div></div>';
-    return h;
+    var state = (r.status === 'submitted') ? 'submitted' : (r.status === 'active' ? 'solving' : 'left');
+    var cls = 's-' + state;
+    var chip = (state === 'submitted') ? 'c-submitted' : (state === 'solving' ? 'c-solving' : 'c-left');
+    var label = (state === 'submitted') ? 'سلّم' : (state === 'solving' ? 'يحل الآن' : 'خرج');
+    var name = String(r.name || '').trim() || 'بدون اسم';
+    var meta = String(r.group || '—') + ' · ' + progTxt(r);
+    var dev = (state === 'submitted') ? '' :
+      '<div class="adev">' + (r.devId ? '<span dir="ltr">' + esc(r.devId) + '</span>' : '') +
+      (r.dev ? '<span dir="ltr">' + esc(r.dev) + '</span>' : '') +
+      (r.devIp ? '<span dir="ltr">' + esc(r.devIp) + '</span>' : '') + '</div>';
+    var score = (state === 'submitted') ? '<div class="ascore">' + esc(r.score) + '<small>/' + esc(r.total) + '</small></div>' : '';
+    var extra = '';
+    if (r.carry) { extra += '<span class="ach c-left">من الكويز السابق</span>'; }
+    if (Number(r.essayN) > 0 && (Number(r.essayN) - (Number(r.essayMarked) || 0)) > 0) { extra += '<span class="ach c-solving">مقالي</span>'; }
+    if (r.cheat) { extra += '<span class="ach c-left">غش محتمل</span>'; }
+    return '<div class="arow" data-a="' + esc(r.attempt) + '" data-act="det">' +
+      '<div class="av ' + cls + '">' + esc(name.charAt(0)) + '</div>' +
+      '<div class="am"><div class="an"><b title="' + esc(name) + '">' + esc(name) + '</b>' +
+      '<span class="ach ' + chip + '">' + label + '</span>' + extra + '</div>' +
+      '<div class="ad">' + esc(meta) + '</div>' + dev + '</div>' + score + '</div>';
   }
 
   function render(d, fromCache) {
@@ -185,8 +249,11 @@
     if (!fromCache) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, closed: !!d.closed, now: d.now || Math.floor(Date.now() / 1000), quizTitle: d.quizTitle || '' })); } catch (e0) {}
     }
+    window.__rows = rows;
+    window.__qtitle = d.quizTitle || window.__qtitle || '';
     var html = rows.map(rowHtml).join('');
-    $('list').innerHTML = html || "<div class='empty'>مفيش حد دخل لسه</div>";
+    $('list').innerHTML = html || "<div class='empty'><div class='eic'>" + ICO.empty + "</div><b>لا توجد محاولات بعد</b><span>ستظهر هنا محاولات الطلاب لحظة دخولهم.</span></div>";
+    renderStats(rows);
     var qn = $('quizNow');
     if (qn) {
       if (d.quizTitle) { qn.style.display = 'inline'; qn.textContent = 'الكويز: ' + d.quizTitle; }
@@ -194,7 +261,7 @@
     }
     var ownRows = rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
     var carriedRows = rows.filter(function (r) { return !!r.carry; });
-    $('count').textContent = 'عدد الداخلين: ' + ownRows.length;
+    $('count').textContent = String(ownRows.length);
     var ctag = $('carryTag');
     if (ctag) {
       if (carriedRows.length) {
@@ -273,7 +340,7 @@
       $('net').style.display = 'none';
       if (!d || !d.ok) {
         badKey++;
-        if (badKey >= 2) { showDenied('السيرفر رفض مفتاح اللوحة. اضغط حاول تاني، ولو رجعت الرسالة ابعتلي صورة الشاشة.'); }
+        if (badKey >= 2) { showSignIn('الجلسة انتهت — ادخل تاني بحساب جوجل.'); return; }
         return;
       }
       badKey = 0;
@@ -327,7 +394,7 @@
       detOpen = a;
       if (nx && nx.classList.contains('detrow')) nx.remove();
       var box = document.createElement('div');
-      box.className = 'card detrow'; box.setAttribute('data-det', a);
+      box.className = 'detrow'; box.setAttribute('data-det', a);
       box.innerHTML = '<div class="meta">جارٍ التحميل...</div>';
       card.parentNode.insertBefore(box, card.nextSibling);
       if (detData[a]) { fillDet(a); return; }
@@ -383,12 +450,12 @@
 
   function restoreDet() {
     if (!detOpen) return;
-    var card = document.querySelector(".card[data-a='" + detOpen + "']");
+    var card = document.querySelector(".arow[data-a='" + detOpen + "']");
     if (!card) return;
     var nx = card.nextElementSibling;
     if (nx && nx.classList.contains('detrow')) return;
     var box = document.createElement('div');
-    box.className = 'card detrow'; box.setAttribute('data-det', detOpen);
+    box.className = 'detrow'; box.setAttribute('data-det', detOpen);
     card.parentNode.insertBefore(box, card.nextSibling);
     fillDet(detOpen);
   }
@@ -445,11 +512,7 @@
         dl.textContent = 'بينزّل…';
         var selQ = '';
         try { selQ = localStorage.getItem('qz_quiz') || ''; } catch (eQ) {}
-        var u = EXEC + '?admin=' + encodeURIComponent(TOK) + '&quizpdf=1&order=' + encodeURIComponent(o) + (selQ ? ('&q=' + encodeURIComponent(selQ)) : '');
-        fetch(u, { method: 'GET', redirect: 'follow', cache: 'no-store' }).then(function (r) {
-          if (!r.ok) { throw new Error('http ' + r.status); }
-          return r.json();
-        }).then(function (k) {
+        api('adminPdf', { order: o, quizId: selQ }).then(function (k) {
           if (!k || !k.ok || !k.b64) { throw new Error('no pdf'); }
           var s = atob(k.b64), n = s.length, u8 = new Uint8Array(n);
           for (var i = 0; i < n; i++) { u8[i] = s.charCodeAt(i); }
@@ -536,6 +599,8 @@
   function loadMeta() {
     api('meta').then(function (m) {
       if (!m || !m.ok) return;
+      window.__meta = m;
+      renderStats(window.__rows || []);
       $('curQuiz').innerHTML = 'الاسم: <b>' + esc(m.title) + '</b><br>' + esc(m.sub) +
         '<br>الأسئلة لكل طالب: ' + m.count + ' · الوقت: ' + m.minutes + ' دقائق · بنك الأسئلة: ' + m.bank + ' سؤال' +
         (m.chapter ? ('<br>الفصل: ' + esc(m.chapter)) : '');
@@ -923,6 +988,182 @@
     }).catch(function () { b.disabled = false; alert('مشكلة في الاتصال.'); });
   };
 
+
+  /* ---------------- dashboard (approved design) ---------------- */
+  var ICO = {
+    empty: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4z"/><path d="M4 11h16"/><path d="M9 7V4h6v3"/></svg>',
+    chart: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3.5-4.5 3 2.5L20 7"/></svg>',
+    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>',
+    alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 19H3l9-15.5Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>',
+    quiz: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+    pen: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L9 19H5v-4L15.5 4.5Z"/><path d="M13.5 6.5l4 4"/></svg>',
+    list: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>',
+    sliders: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>',
+    home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1v-9Z"/></svg>',
+    dots: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>',
+    chev: '<svg class="fl" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>',
+    users: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M17 11.2a3 3 0 1 0 0-6"/><path d="M21 20c0-2.6-1.7-4.4-4-4.9"/></svg>',
+    rows: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    timer: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>'
+  };
+  var LANG = 'ar';
+  var L = {
+    ar: { appName: 'منصّة الكويزات', appSub: 'لوحة المشرف', greet: 'مرحباً بك م. أحمد حسام', greetSub: 'لوحة التحكم الرئيسية',
+      total: 'إجمالي المحاولات', submitted: 'تم التسليم', inProgress: 'محاولات جارية', needsReview: 'تحتاج مراجعة',
+      active: 'نشط', students: 'طالباً', questions: 'سؤالاً', minutes: 'دقيقة', completion: 'نسبة الإنجاز', viewDetails: 'عرض التفاصيل',
+      live: 'المحاولات المباشرة', quick: 'إجراءات سريعة', noAttempts: 'لا توجد محاولات بعد', noAttemptsSub: 'ستظهر هنا محاولات الطلاب لحظة دخولهم.',
+      noQuiz: 'لا يوجد كويز نشط', noQuizSub: 'لم يبدأ أي كويز بعد. ابدأ كويزاً لتظهر المحاولات هنا.', startQuiz: 'ابدأ كويزاً', quizSettings: 'إعدادات الكويز',
+      home: 'الرئيسية', attempts: 'المحاولات', quizzes: 'الكويزات', grading: 'التصحيح', more: 'المزيد',
+      reports: 'التقارير', manageQuizzes: 'إدارة الكويزات', settings: 'الإعدادات' },
+    en: { appName: 'Quiz Platform', appSub: 'Supervisor Panel', greet: 'Welcome, Eng. Ahmed Hossam', greetSub: 'Main dashboard',
+      total: 'Total attempts', submitted: 'Submitted', inProgress: 'In progress', needsReview: 'Needs review',
+      active: 'Active', students: 'students', questions: 'questions', minutes: 'minutes', completion: 'Completion', viewDetails: 'View details',
+      live: 'Live attempts', quick: 'Quick actions', noAttempts: 'No attempts yet', noAttemptsSub: 'Student attempts appear here the moment they join.',
+      noQuiz: 'No active quiz', noQuizSub: 'No quiz has started yet. Start one to see attempts here.', startQuiz: 'Start a quiz', quizSettings: 'Quiz settings',
+      home: 'Home', attempts: 'Attempts', quizzes: 'Quizzes', grading: 'Grading', more: 'More',
+      reports: 'Reports', manageQuizzes: 'Manage quizzes', settings: 'Settings' }
+  };
+  function L_(k) { return (L[LANG] && L[LANG][k]) || k; }
+
+  function statCard(n, k, tone, ic) {
+    return '<div class="sc"><div class="ic i-' + tone + '">' + ICO[ic] + '</div><div><b>' + n + '</b><span>' + esc(L_(k)) + '</span></div></div>';
+  }
+  function renderStats(rows) {
+    var own = (rows || []).filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var sub = own.filter(function (r) { return r.status === 'submitted'; }).length;
+    var act = own.filter(function (r) { return r.status === 'active'; }).length;
+    var rev = own.filter(function (r) { return Number(r.essayN || 0) > (Number(r.essayMarked) || 0); }).length;
+    var box = $('dashStats');
+    if (!box) { return; }
+    box.innerHTML = statCard(own.length, 'total', 'blue', 'chart') + statCard(sub, 'submitted', 'teal', 'check') +
+      statCard(act, 'inProgress', 'orange', 'clock') + statCard(rev, 'needsReview', 'purple', 'alert');
+    renderQuizCard(own, sub);
+  }
+  function renderQuizCard(own, sub) {
+    var box = $('dashQuiz');
+    if (!box) { return; }
+    var m = window.__meta || {};
+    var title = String(window.__qtitle || m.title || '');
+    if (!title) {
+      box.innerHTML = '<div class="noquiz"><div class="eic">' + ICO.empty + '</div><b>' + esc(L_('noQuiz')) + '</b><span>' + esc(L_('noQuizSub')) + '</span>' +
+        '<button class="btn1" id="nqStart" type="button">' + esc(L_('startQuiz')) + '</button>' +
+        '<button class="ghost" id="nqSet" type="button">' + esc(L_('quizSettings')) + '</button></div>';
+      if ($('nqStart')) { $('nqStart').onclick = function () { setTab('quiz'); }; }
+      if ($('nqSet')) { $('nqSet').onclick = function () { setTab('quiz'); }; }
+      return;
+    }
+    var pct = own.length ? Math.round(sub * 100 / own.length) : 0;
+    var chips = '<span class="chip">' + ICO.users + esc(String(own.length)) + ' ' + esc(L_('students')) + '</span>' +
+      (m.count ? '<span class="chip">' + ICO.rows + esc(String(m.count)) + ' ' + esc(L_('questions')) + '</span>' : '') +
+      (m.minutes ? '<span class="chip">' + ICO.timer + esc(String(m.minutes)) + ' ' + esc(L_('minutes')) + '</span>' : '');
+    box.innerHTML = '<div class="quiz"><div class="qh"><div><div class="n" dir="auto">' + esc(title) + '</div>' +
+      '<div class="latin" dir="auto">' + esc(m.sub || '') + '</div></div>' +
+      '<div class="badge"><i></i>' + esc(L_('active')) + '</div></div>' +
+      '<div class="chips">' + chips + '</div>' +
+      '<div class="pb"><div class="l"><span>' + esc(L_('completion')) + '</span><b>' + pct + '%</b></div>' +
+      '<div class="track"><i style="width:' + pct + '%"></i></div></div>' +
+      '<button class="btn1" id="viewDetBtn" type="button">' + esc(L_('viewDetails')) + ICO.chev + '</button></div>';
+    if ($('viewDetBtn')) { $('viewDetBtn').onclick = function () { setTab('quiz'); }; }
+  }
+  function renderNav(which) {
+    var nb = document.getElementById('nav');
+    if (!nb) { return; }
+    var items = [['home', 'home', 'home'], ['attempts', 'attempts', 'list'], ['quizzes', 'quizzes', 'quiz'], ['grading', 'grading', 'pen'], ['more', 'more', 'dots']];
+    nb.innerHTML = items.map(function (it) {
+      return '<button class="ni' + (it[0] === which ? ' on' : '') + '" data-nav="' + it[0] + '" type="button"><div class="ic">' + ICO[it[2]] + '</div><span>' + esc(L_(it[1])) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(nb.querySelectorAll('[data-nav]'), function (b) {
+      b.onclick = function () { navTo(b.getAttribute('data-nav')); };
+    });
+  }
+  function navTo(k) {
+    if (k === 'quizzes') { setTab('quiz'); return; }
+    setTab('live');
+    if (k === 'attempts') { var l = $('list'); if (l && l.scrollIntoView) { try { l.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} } }
+    else if (k === 'grading') { openSheet('grade'); }
+    else if (k === 'more') { openSheet('more'); }
+  }
+  function renderQuick() {
+    var box = $('qa');
+    if (!box) { return; }
+    var q = [['reports', 'reports', 'chart', 'blue'], ['manageQuizzes', 'quizzes', 'quiz', 'purple'], ['grading', 'grading', 'pen', 'orange'], ['attempts', 'attempts', 'list', 'teal'], ['settings', 'more', 'sliders', 'blue']];
+    box.innerHTML = q.map(function (it) {
+      return '<button class="qt" data-q="' + it[1] + '" type="button"><div class="ic i-' + it[3] + '">' + ICO[it[2]] + '</div><span>' + esc(L_(it[0])) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-q]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-q');
+        if (k === 'reports') { if ($('expBtn')) { $('expBtn').click(); } return; }
+        navTo(k);
+      };
+    });
+  }
+  function openSheet(kind) {
+    var sh = $('sheet'), sc = $('scrim');
+    if (!sh || !sc) { return; }
+    var h = '';
+    if (kind === 'more') {
+      h = '<h3>' + esc(L_('more')) + '</h3>' +
+        '<div class="row"><span class="k">أدوات الكويز</span><button class="btn sm" id="shTools" type="button">افتح</button></div>' +
+        '<div class="row"><span class="k">نسخة احتياطية دلوقتي</span><button class="btn sm" id="shBk" type="button">خد نسخة</button></div>' +
+        '<div class="row"><span class="k">النسخ اليومي والإشعارات</span><button class="btn sm" id="shSetup" type="button">شغّل</button></div>' +
+        '<div class="row"><span class="k">تسجيل الخروج</span><button class="btn sm red" id="shOut" type="button">خروج</button></div>';
+    } else {
+      var rows = (window.__rows || []).filter(function (r) { return Number(r.essayN || 0) > (Number(r.essayMarked) || 0); });
+      h = '<h3>' + esc(L_('grading')) + '</h3>';
+      if (!rows.length) { h += '<div class="meta">مفيش إجابات مقالية مستنية تصحيح.</div>'; }
+      else {
+        h += rows.map(function (r) {
+          return '<div class="row"><span class="k">' + esc(String(r.name || '')) + '</span><button class="btn sm" data-gr="' + esc(r.attempt) + '" type="button">صحّح</button></div>';
+        }).join('');
+      }
+    }
+    sh.innerHTML = h;
+    sh.style.display = 'block'; sc.style.display = 'block';
+    sc.onclick = closeSheet;
+    if ($('shTools')) { $('shTools').onclick = function () { closeSheet(); setTab('quiz'); setTimeout(function () { var t = document.querySelector('#paneQuiz .card:last-of-type'); if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }, 120); }; }
+    if ($('shBk')) { $('shBk').onclick = function () { closeSheet(); if ($('bkBtn')) { $('bkBtn').click(); } }; }
+    if ($('shSetup')) { $('shSetup').onclick = function () { closeSheet(); if ($('setupBtn')) { $('setupBtn').click(); } }; }
+    if ($('shOut')) { $('shOut').onclick = function () { closeSheet(); doLogout(); }; }
+    Array.prototype.forEach.call(sh.querySelectorAll('[data-gr]'), function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute('data-gr');
+        closeSheet(); setTab('live');
+        setTimeout(function () {
+          detOpen = a;
+          var row = document.querySelector(".arow[data-a='" + a + "']");
+          if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+          restoreDet();
+        }, 80);
+      };
+    });
+  }
+  function closeSheet() { var sh = $('sheet'), sc = $('scrim'); if (sh) { sh.style.display = 'none'; } if (sc) { sc.style.display = 'none'; } }
+
+  function applyLang(l) {
+    LANG = (l === 'en') ? 'en' : 'ar';
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = (LANG === 'ar') ? 'rtl' : 'ltr';
+    if ($('appName')) { $('appName').textContent = L_(LANG === 'ar' ? 'appName' : 'appName'); }
+    if ($('appSub')) { $('appSub').textContent = L_('appSub'); }
+    if ($('greet')) { $('greet').textContent = L_('greet'); }
+    if ($('greetSub')) { $('greetSub').textContent = L_('greetSub'); }
+    var secs = document.querySelectorAll('#dash .sec h3');
+    if (secs[0]) { secs[0].textContent = L_('live'); }
+    if (secs[1]) { secs[1].textContent = L_('quick'); }
+    Array.prototype.forEach.call(document.querySelectorAll('.lng span'), function (s) { s.classList.toggle('on', s.getAttribute('data-lang') === LANG); });
+    renderStats(window.__rows || []);
+    renderQuick();
+    renderNav(window.__pane || 'home');
+    try { localStorage.setItem('qz_panel_lang', LANG); } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.lng span'), function (s) {
+    s.onclick = function () { applyLang(s.getAttribute('data-lang')); };
+  });
+  if ($('acctBtn')) { $('acctBtn').onclick = function () { openSheet('more'); }; }
+  if ($('menuBtn')) { $('menuBtn').onclick = function () { openSheet('more'); }; }
+
   /* ---------------- boot ---------------- */
   (function paintCache() {
     try {
@@ -934,9 +1175,10 @@
       $('lastup').textContent = '';
     } catch (e) {}
   })();
-  load();
-  loadBooks();
-  nextPoll(1000);
+  renderQuick();
+  renderNav('home');
+  try { applyLang(localStorage.getItem('qz_panel_lang') || 'ar'); } catch (eL) {}
+  if (SESS) { load(); loadBooks(); nextPoll(1000); }
 })();
 
 /* ---- name search (client side, never touches the refresh) ---- */
@@ -965,9 +1207,9 @@
     var list = document.getElementById('list');
     if (!list) { return; }
     var ts = tokens(inp.value);
-    var cards = list.querySelectorAll('.card');
+    var cards = list.querySelectorAll('.arow');
     for (var i = 0; i < cards.length; i++) {
-      var nm = cards[i].querySelector('.nm');
+      var nm = cards[i].querySelector('.an b');
       var nn = norm(nm ? nm.textContent : '');
       var flat = nn.replace(/ /g, '');
       var ok = !ts.length;
@@ -987,9 +1229,9 @@
 /* ---------------- site background picker (his pick, saved, whole site) ---------------- */
 (function () {
   'use strict';
-  var EXEC = (window.QZ_EXEC || '').trim();
+  var EXEC = (window.QZ_ADMIN_EXEC || window.QZ_EXEC || '').trim();
   if (!EXEC) { return; }
-  function key() { try { return localStorage.getItem('qz_admin_k') || ''; } catch (e) { return ''; } }
+  function key() { try { return window.QZ_ADMIN_SESS || ''; } catch (e) { return ''; } }
   function did() { try { return localStorage.getItem('qz_dev') || ''; } catch (e) { return ''; } }
   function post(body) {
     body.admin = key();

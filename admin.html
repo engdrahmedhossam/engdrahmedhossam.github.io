@@ -3,173 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f3a">
+<meta name="theme-color" content="#0B1730">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="لوحة الكويز">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="admin-manifest.webmanifest">
 <link rel="apple-touch-icon" href="admin-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="admin-192.png">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<title>Quiz</title>
-<style>
-:root{--bg:#0b1f3a;--bg2:#0f2a4a;--gold:#dcbc73;--ink:#f3ead3;--mut:#b6c4d6;--line:rgba(220,188,115,.35);--ok:#7fd4a1;--bad:#ff8a8a;--warn:#ffd166;--teal:#6cc3b3}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y}
-html,body{height:100%;background:linear-gradient(165deg,var(--bg),var(--bg2) 70%,var(--bg));color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;background-attachment:fixed}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;min-height:100%}
-#wrap{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
-h1{font-size:19px;line-height:1.65;color:var(--gold);margin-bottom:2px;padding-top:2px}
-.sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
-.tabs{display:flex;gap:8px;margin:10px 0 12px}
-.tab{flex:1;padding:9px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:14px;font-weight:700}
-.tab.on{background:rgba(220,188,115,.18);color:var(--gold);border-color:var(--gold)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-button{font-family:inherit;cursor:pointer}
-.btn{padding:7px 13px;border:0;border-radius:9px;background:#2c4a6e;color:var(--ink);font-size:13px}
-.btn.gold{background:var(--gold);color:#1b2430;font-weight:700}
-.btn.red{background:#a33;color:#fff}
-.btn.green{background:#2f6f4f;color:#fff}
-.btn.sm{padding:5px 10px;font-size:12px}
-.btn:disabled{opacity:.6}
-.pill{font-size:12px;color:var(--mut)}
-.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px}
-.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.nm{font-weight:700;font-size:15px}
-.dev{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#8fa6bd;direction:ltr;text-align:right;margin-top:3px;word-break:break-all}
-.meta{color:var(--mut);font-size:12.5px;margin-top:6px;line-height:1.9}
-.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-inline-start:6px}
-.st-active{background:rgba(127,212,255,.15);color:#7fd4ff}
-.st-locked{background:rgba(255,138,138,.15);color:var(--bad)}
-.st-submitted{background:rgba(127,212,161,.15);color:var(--ok)}
-.st-expired{background:rgba(224,195,106,.15);color:#e0c36a}
-.st-blocked,.st-allowed{background:rgba(255,209,102,.15);color:var(--warn)}
-.cheat{margin-top:7px;background:rgba(198,40,40,.9);border:1px solid #ff6b6b;border-radius:9px;padding:5px 9px;font-size:12.5px;font-weight:700}
-.cheatw{font-weight:400;font-size:11.5px;margin-top:3px;line-height:1.7}
-.fp{color:var(--warn);font-size:11.5px;margin-top:5px}
-.note{color:var(--teal);font-size:12.5px;margin-top:6px;line-height:1.8}
-.det{background:#f7f9fc;color:#12233d;border-radius:10px;padding:9px 11px;margin-top:9px;font-size:12.5px;line-height:1.9}
-.det .ok{color:#1b5e20}.det .no{color:#b3261e}.det .bl{color:#8a6d00}
-.empty{text-align:center;color:var(--mut);padding:26px 0}
-#net{display:none;background:rgba(220,60,60,.2);border:1px solid rgba(220,60,60,.5);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
-#denied{display:none;text-align:center;padding:60px 20px;color:var(--mut);line-height:2}
-label{display:block;font-size:13px;color:var(--gold);margin:12px 0 6px}
-input[type=text],input[type=file],select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-family:inherit;font-size:14px}
-textarea{min-height:64px;resize:vertical}
-.q{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:10px;background:rgba(255,255,255,.04)}
-.q .qn{color:var(--gold);font-size:12.5px;margin-bottom:6px}
-.q .opts{margin-top:7px}
-.q .opt{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:13.5px}
-.q .opt input[type=radio]{width:18px;height:18px;accent-color:#6cc3b3}
-.q input[type=text]{font-size:13.5px;padding:8px 10px}
-.warnbox{background:rgba(255,209,102,.12);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
-.okbox{background:rgba(127,212,161,.12);border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
-.tag.carry{background:rgba(255,209,102,.16);color:var(--warn);border-color:var(--warn);margin-inline-start:6px}
-.bookrow{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;margin-top:7px;background:rgba(255,255,255,.03)}
-.bookrow .bname{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bookrow .bmeta{font-size:11px;color:var(--mut)}
-.bookrow .xdel{width:27px;height:27px;border-radius:50%;border:1px solid rgba(255,138,138,.55);background:rgba(255,138,138,.14);color:var(--bad);font-size:17px;line-height:1;cursor:pointer;flex:0 0 auto}
-.bookrow .xdel:hover{background:rgba(255,138,138,.28)}
-.qn .tag{font-size:10.5px;color:var(--warn);border:1px solid rgba(255,209,102,.45);border-radius:8px;padding:1px 6px;margin-inline-start:6px}
-select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;font-size:14px}
-.essayitem{margin-top:9px;padding:9px 10px;border:1px solid rgba(255,209,102,.35);border-radius:10px;background:rgba(255,209,102,.06);font-size:13px;line-height:1.7}
-.essayitem .ans{margin-top:5px;color:var(--ink)}
-.essayitem .model{margin-top:4px;color:var(--mut);font-size:12px}
-.essayitem .markrow{display:flex;gap:7px;align-items:center;margin-top:7px;flex-wrap:wrap}
-
-/* ---- premium background (admin only) ---- */
-#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  background:
-    radial-gradient(880px 620px at 88% -8%, rgba(220,188,115,.20), rgba(220,188,115,0) 62%),
-    radial-gradient(720px 520px at 4% 6%, rgba(108,195,179,.16), rgba(108,195,179,0) 64%),
-    radial-gradient(760px 700px at 52% 116%, rgba(46,84,128,.55), rgba(46,84,128,0) 66%),
-    repeating-linear-gradient(118deg, rgba(255,255,255,.022) 0 1.5px, rgba(255,255,255,0) 1.5px 24px);
-  box-shadow:inset 0 1px 0 rgba(220,188,115,.22);}
-#bgfx::before,#bgfx::after{content:"";position:absolute;border-radius:50%}
-#bgfx::before{width:540px;height:540px;inset-inline-end:-190px;top:-210px;
-  border:1px solid rgba(220,188,115,.22);
-  box-shadow:0 0 0 36px rgba(220,188,115,.055),0 0 0 82px rgba(220,188,115,.032),0 0 0 140px rgba(220,188,115,.018);}
-#bgfx::after{width:430px;height:430px;inset-inline-start:-150px;bottom:-160px;
-  border:1px solid rgba(108,195,179,.20);
-  box-shadow:0 0 0 30px rgba(108,195,179,.05),0 0 0 68px rgba(108,195,179,.03);}
-body{background:transparent}
-@media (prefers-reduced-motion:reduce){#bgfx{background-attachment:scroll}}
-</style>
-
-<script>
-/* apply the chosen site background before the first paint (no flash) */
-(function () {
-  function lum(hex) {
-    var h = String(hex || '').replace('#', '');
-    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
-    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  }
-  function apply(bg) {
-    var st = document.getElementById('qzBgStyle');
-    if (!st) { st = document.createElement('style'); st.id = 'qzBgStyle'; document.head.appendChild(st); }
-    if (!bg || !bg.kind || !bg.value) { st.textContent = ''; return; }
-    if (bg.kind === 'color') {
-      var sc = lum(bg.value) > 0.55 ? 'rgba(8,20,34,.55)' : 'rgba(8,20,34,.10)';
-      st.textContent = 'html,body{background-color:' + bg.value + '!important;background-image:linear-gradient(' + sc + ',' + sc + ')!important;background-attachment:fixed!important}';
-    } else if (bg.kind === 'shape') {
-      st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
-    } else if (bg.kind === 'image') {
-      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.7),rgba(8,20,34,.7)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
-    }
-  }
-  try { apply(JSON.parse(localStorage.getItem('qz_bg') || 'null')); } catch (e) {}
-})();
-</script>
-<style>
-/* the button row must never reflow: one line at any width, sizes independent of font loading */
-#toolsTop{flex-wrap:nowrap!important;align-items:center;min-height:44px}
-#toolsTop #qSearch{flex:1 1 60px;min-width:0;min-height:36px}
-#toolsTop .btn{flex:0 0 auto;white-space:nowrap}
-#toolsInfo{min-height:46px;align-items:center}
-#toolsInfo .pill{white-space:nowrap}
-.tabs .tab{white-space:nowrap}
-</style>
+<link rel="preload" href="plexa-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="plexa-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="admin.css?v=2026-12-10-54">
+<title>لوحة الكويز — م. أحمد حسام</title>
 </head>
 <body>
-<div id="bgfx" aria-hidden="true"></div>
-<div id="wrap">
-  <h1>لوحة تحكم الكويز — م. أحمد حسام</h1>
-  <div class="sub" id="subline">تتحدث تلقائيًا كل ثانية</div>
-
-  <div id="denied">
-    <div>الصفحة دي مش متاحة.</div>
+<div class="pg">
+  <div class="hero">
+    <div class="tb">
+      <button class="ib" id="menuBtn" type="button" aria-label="القائمة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h11"/></svg></button>
+      <div class="brand">
+        <div class="cap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5 12 4.5 2 9.5l10 5 10-5Z"/><path d="M6.5 12v4.6c0 1.2 2.5 2.4 5.5 2.4s5.5-1.2 5.5-2.4V12"/></svg></div>
+        <div class="t"><b id="appName">منصّة الكويزات</b><span id="appSub">لوحة المشرف</span></div>
+      </div>
+      <div class="end">
+        <div class="lng" dir="ltr"><span data-lang="ar" class="on">ع</span><span data-lang="en">EN</span></div>
+        <button class="avt" id="acctBtn" type="button" aria-label="الحساب"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-1.6a4.4 4.4 0 0 0-4.4-4.4H9.4A4.4 4.4 0 0 0 5 19.4V21"/><circle cx="12" cy="7.4" r="4.1"/></svg></button>
+      </div>
+    </div>
+    <div class="wel"><div class="hi"><i></i><span id="greet">مرحباً بك م. أحمد حسام</span></div><p id="greetSub">لوحة التحكم الرئيسية</p></div>
   </div>
 
-  <div id="app">
-    <div class="tabs">
-      <button class="tab on" id="tabLive">المتابعة</button>
-      <button class="tab" id="tabQuiz">الكويز والأسئلة</button>
+  <div class="wrap">
+    <div class="sgn" id="sgn">
+      <div class="eic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></div>
+      <b id="sgnTitle">اللوحة مقفولة</b>
+      <p id="sgnSub">ادخل بحساب جوجل بتاعك. اللوحة بتفتح لحساب م. أحمد حسام بس.</p>
+      <div class="gbox" id="gbtn"></div>
+      <div class="msg" id="sgnMsg"></div>
     </div>
 
-    <div id="paneLive">
-      <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
-      <div class="tools" id="toolsTop">
-        <input type="search" id="qSearch" placeholder="ابحث باسم الطالب" autocomplete="off" style="padding:7px 10px;border-radius:9px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:13px;flex:1 1 60px;min-width:0;min-height:36px">
-        <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
-        <button class="btn green" id="expBtn">تصدير كشف النتائج</button>
+    <div id="app" style="display:none">
+      <div id="paneLive" class="pane" style="display:block">
+        <div id="dash">
+          <div class="stats" id="dashStats"></div>
+          <div id="dashQuiz"></div>
+          <div class="sec"><h3>المحاولات المباشرة</h3><span class="cnt" id="count">0</span></div>
+          <div class="toolsbar">
+            <input type="search" id="qSearch" placeholder="ابحث باسم الطالب" autocomplete="off">
+            <button class="btn red" id="closeBtn" type="button">اقفل الكويز</button>
+            <button class="btn green" id="expBtn" type="button">تصدير</button>
+          </div>
+          <div class="metaRow">
+            <span id="quizSlot"></span>
+            <span class="pill" id="quizNow" style="display:none"></span>
+            <span class="pill" id="carryTag" style="display:none"></span>
+            <span class="pill" id="closedTag" style="display:none">الكويز مقفول</span>
+            <span class="pill" id="lastup"></span>
+          </div>
+          <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
+          <div id="quizDelList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
+          <div id="list" class="alist"></div>
+          <div class="sec" style="margin-top:16px"><h3>إجراءات سريعة</h3></div>
+          <div class="qa" id="qa"></div>
+        </div>
       </div>
-      <div class="tools" id="toolsInfo" style="min-height:36px">
-        <span id="quizSlot" style="display:inline-flex;align-items:center;gap:6px;min-height:36px"></span>
-        <span class="pill" id="quizNow" style="display:none"></span>
-        <span class="pill" id="count"></span>
-        <span class="pill" id="carryTag" style="display:none;color:var(--warn);font-weight:700"></span>
-        <span class="pill" id="closedTag" style="display:none;color:var(--bad);font-weight:700">الكويز مقفول</span>
-        <span class="pill" id="lastup"></span>
-      </div>
-      <div id="quizDelList" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div>
-      <div id="list"></div>
-    </div>
-
-    <div id="paneQuiz" style="display:none">
+      <div id="paneQuiz" class="pane">
       <div class="card">
         <div class="nm">الكويز الحالي</div>
         <div class="meta" id="curQuiz">…</div>
@@ -258,36 +157,23 @@ body{background:transparent}
         <div class="meta" id="bkMsg"></div>
       </div>
     </div>
+    </div>
+
+    <div id="denied" style="display:none"></div>
   </div>
+
+  <div class="nav" id="nav"></div>
 </div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-10-48';</script>
-<script src="config.js?v=2026-12-10-48"></script>
-<script src="quiz-switch.js?v=2026-12-10-48"></script>
-<script src="admin.js?v=2026-12-10-48"></script>
-<script>
-(function(){
-  var b = window.QZ_ADMIN_BUILD;
-  function fresh(){ return '?t=' + Date.now(); }
-  function chk(){
-    fetch('version.json' + fresh(), {cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
-      if (!j || !j.build || j.build === b) return;
-      if (/[?&]b=/.test(location.search)) return;
-      var tried = ''; try { tried = sessionStorage.getItem('qz_ver_try') || ''; } catch(e) {}
-      if (tried === j.build) return;
-      try { sessionStorage.setItem('qz_ver_try', j.build); } catch(e) {}
-      var u = new URL(location.href); u.searchParams.set('b', j.build); location.replace(u.toString());
-    }).catch(function(){});
-  }
-  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', {scope:'./', updateViaCache:'none'}).catch(function(){}); } catch(e) {} }
-  if (/[?&]b=/.test(location.search)) { try { var uu = new URL(location.href); uu.searchParams.delete('b'); history.replaceState(null, '', uu.pathname + (uu.search || '') + (uu.hash || '')); } catch (e) {} }
-  setTimeout(chk, 1000);
-  setInterval(chk, 30000);
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') { setTimeout(chk, 300); } });
-  window.addEventListener('pageshow', function(ev){ if (ev && ev.persisted) { setTimeout(chk, 300); } });
-})();
-</script>
+<script>window.QZ_ADMIN_BUILD='2026-12-10-54';</script>
+<script src="config.js?v=2026-12-10-54"></script>
+<script src="quiz-switch.js?v=2026-12-10-54"></script>
+<script src="admin.js?v=2026-12-10-54"></script>
 </body>
 </html>
