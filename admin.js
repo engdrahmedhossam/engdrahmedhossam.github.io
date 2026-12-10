@@ -1632,7 +1632,7 @@
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     ls(TK, dark ? 'dark' : 'light');
     var mt = document.querySelector('meta[name=theme-color]');
-    if (mt) { mt.setAttribute('content', dark ? '#111110' : '#f7f5f2'); }
+    if (mt) { mt.setAttribute('content', dark ? '#00161b' : '#f2f7f8'); }
     var th = $('themeToggle'); if (th) { th.setAttribute('aria-checked', dark ? 'true' : 'false'); }
   }
   if ($('themeToggle')) { $('themeToggle').onclick = function () { applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark'); }; }
@@ -1831,7 +1831,7 @@
     nextPoll(1000);
   }
   (function boot() {
-    applyTheme(ls(TK) === 'dark');
+    applyTheme(ls(TK) !== 'light');
     applyAvatar();
     renderSettings();
     setNav('home');
