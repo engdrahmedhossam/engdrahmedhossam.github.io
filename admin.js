@@ -572,9 +572,13 @@
       '<div class="srow"><div class="k"><b>الاسم</b><span>اللي الطلبة بيشوفوه</span></div></div>' +
       '<div class="field" style="margin-top:-4px"><input type="text" id="qName" value="' + esc(q.title || '') + '"></div>' +
       '<button class="btn sec full" id="qRename" type="button">حفظ الاسم</button>' +
-      '<div class="srow"><div class="k"><b>أسئلة الكويز</b><span>' + (m.bank ? (m.bank + ' سؤال في البنك · ' + (m.count || '—') + ' لكل طالب') : 'مش متاح دلوقتي') + '</span></div></div>' +
-      '<div class="srow"><div class="k"><b>المدة</b><span>' + (m.minutes ? (m.minutes + ' دقيقة') : '—') + '</span></div></div>' +
-      (m.chapter ? '<div class="srow"><div class="k"><b>المادة</b><span>' + esc(m.chapter) + '</span></div></div>' : '') +
+      '<div class="srow" style="padding-bottom:0"><div class="k"><b>إعدادات الكويز</b><span id="qmHint">الأسئلة لكل طالب والمدة والمادة — تتعدل في أي وقت، مفتوح أو مقفول</span></div></div>' +
+      '<div class="row2" style="margin-top:8px">' +
+      '<div class="field"><label for="qmPer">الأسئلة لكل طالب</label><input type="text" inputmode="numeric" id="qmPer" placeholder="15"></div>' +
+      '<div class="field"><label for="qmMin">المدة (دقيقة)</label><input type="text" inputmode="numeric" id="qmMin" placeholder="20"></div></div>' +
+      '<div class="field" style="margin-top:8px"><label for="qmCh">المادة / الفصل</label><input type="text" id="qmCh" placeholder="مثال: الكتاب كله"></div>' +
+      '<button class="btn sec full" id="qmSave" type="button">احفظ الإعدادات</button>' +
+      '<div class="msg" id="qmMsg"></div>' +
       '<div class="srow" style="padding-bottom:0"><div class="k"><b>مواعيد الكويز</b><span>يفتح ويقفل لوحده</span></div></div>' +
       '<div class="row2" style="margin-top:8px">' +
       '<div class="field"><label for="qOpen">يفتح الساعة</label><input type="datetime-local" id="qOpen" lang="ar-EG"></div>' +
@@ -586,6 +590,66 @@
       '<button class="btn sec sm" id="qTrial" type="button">جرّب</button></div>' +
       '<div class="srow"><div class="k"><b>احذف الكويز</b><span>بيمسح الكويز وأسئلته</span></div>' +
       '<button class="btn danger sm" id="qDel" type="button">احذف</button></div>');
+    /* ---------- quiz meta: questions per student, duration, subject ---------- */
+    var qmState = { bank: 0, live: 0, warn: '' };
+    function qmSay(msg, isWarn) {
+      if (!$('qmMsg')) { return; }
+      $('qmMsg').textContent = msg || '';
+      $('qmMsg').className = 'msg' + (isWarn ? ' bad' : '');
+    }
+    function qmPaint(d) {
+      qmState.bank = Number(d && d.bank) || 0;
+      qmState.live = Number(d && d.live) || 0;
+      qmState.warn = (d && d.warn) || '';
+      if ($('qmPer') && d && d.perAttempt) { $('qmPer').value = String(d.perAttempt); }
+      if ($('qmMin') && d && d.minutes) { $('qmMin').value = String(d.minutes); }
+      if ($('qmCh') && d) { $('qmCh').value = d.chapter || ''; }
+      if ($('qmHint')) {
+        $('qmHint').textContent = qmState.bank
+          ? ('البنك فيه ' + qmState.bank + ' سؤال — الأسئلة لكل طالب من 5 لـ ' + Math.min(50, qmState.bank) + '، والمدة من دقيقة لـ 240')
+          : 'الأسئلة لكل طالب من 5 لـ 50، والمدة من دقيقة لـ 240';
+      }
+      qmSay(qmState.warn, !!qmState.warn);
+    }
+    function qmNum(v) {
+      var s = String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 1632); }).replace(/[^\d]/g, '');
+      return s ? Number(s) : 0;
+    }
+    api('quizMetaSet', { quiz: id }).then(function (r) { if (r && r.ok) { qmPaint(r); } }).catch(function () {});
+    $('qmSave').onclick = function () {
+      var per = qmNum($('qmPer').value), mins = qmNum($('qmMin').value);
+      var ch = String($('qmCh').value || '').replace(/\s+/g, ' ').trim();
+      if (!(per >= 5 && per <= 50)) { qmSay('الأسئلة لكل طالب لازم تكون من 5 لـ 50.', true); return; }
+      if (qmState.bank && per > qmState.bank) { qmSay('البنك فيه ' + qmState.bank + ' سؤال بس — قلّل العدد.', true); return; }
+      if (!(mins >= 1 && mins <= 240)) { qmSay('المدة لازم تكون من دقيقة لـ 240 دقيقة.', true); return; }
+      if (ch.length > 60) { qmSay('المادة طويلة — 60 حرف كحد أقصى.', true); return; }
+      if (qmState.warn && !confirm(qmState.warn + '\n\nأحفظ التعديل؟')) { return; }
+      var b = this; b.disabled = true; b.textContent = 'بحفظ…';
+      api('quizMetaSet', { quiz: id, perAttempt: per, minutes: mins, chapter: ch }).then(function (r) {
+        b.disabled = false; b.textContent = 'احفظ الإعدادات';
+        if (r && r.ok) {
+          if (META[id]) { META[id].count = r.perAttempt; META[id].minutes = r.minutes; META[id].chapter = r.chapter; META[id].bank = r.bank; }
+          qmPaint(r);
+          if ($('qmMsg')) {
+            $('qmMsg').textContent = 'اتحفظت الإعدادات.' + (r.warn ? (' ' + r.warn) : '');
+            $('qmMsg').className = 'msg' + (r.warn ? ' bad' : ' ok');
+          }
+          try { renderQuizCards(); renderHero(); } catch (eR) {}
+        } else {
+          var e = (r && r.error) || 'server';
+          var map = {
+            auth: 'الجلسة خلصت — سجّل دخول تاني.',
+            not_found: 'الكويز مش موجود.',
+            perAttempt: 'الأسئلة لكل طالب مش مظبوطة: من 5 لـ 50، ومش أكتر من عدد أسئلة البنك.',
+            minutes: 'المدة مش مظبوطة: من دقيقة لـ 240 دقيقة.',
+            chapter: 'المادة طويلة: 60 حرف كحد أقصى.',
+            server: 'مشكلة في السيرفر — جرّب تاني.'
+          };
+          qmSay(map[e] || ('مش قادر أحفظ: ' + e), true);
+        }
+      }).catch(function () { b.disabled = false; b.textContent = 'احفظ الإعدادات'; qmSay('مشكلة في الاتصال.', true); });
+    };
+
     $('qToggle').onclick = function () { var b = this; toggleQuiz(id, b); setTimeout(function () { closeSheet(); }, 600); };
     $('qRename').onclick = function () {
       var t = ($('qName').value || '').replace(/\s+/g, ' ').trim();
