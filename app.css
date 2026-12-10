@@ -189,3 +189,7 @@ body{overscroll-behavior-y:none}
 .nq{min-height:max(280px,calc(100dvh - 187px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
 .sheet{padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
 #myResWrap{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+
+/* decorative layers must never swallow a tap */
+.hd:before,.hd:after{pointer-events:none}
+.hd>*{position:relative;z-index:1}

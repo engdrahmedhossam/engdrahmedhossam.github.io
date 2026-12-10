@@ -257,3 +257,8 @@ body{overscroll-behavior-y:none}
 [dir="rtl"] .btn.back .bk{display:inline-block;transform:scaleX(-1)}
 .shback{margin:0 0 10px}
 .detback{margin:0 0 10px}
+
+/* decorative layers must never swallow a tap (this is why the language pill did not respond) */
+.hero:before,.hero:after{pointer-events:none}
+.tb{position:relative;z-index:2}
+.hero .wel{position:relative;z-index:1}
