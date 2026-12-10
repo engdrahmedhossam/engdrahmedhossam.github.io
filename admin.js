@@ -181,24 +181,46 @@
     return 'left';
   }
   var OL = ['أ', 'ب', 'ج', 'د', 'هـ'];
+  /* the denominator comes from the attempt itself, never from a quiz-level setting:
+     the answers array when the row carries one, else the row's own total, else perAttempt */
+  function progAll(r) {
+    var arr = (r.prog && r.prog.all) || r.answers;
+    if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (eA0) { arr = null; } }
+    return (arr && arr.length) ? arr : null;
+  }
+  function progLen(r) {
+    var arr = progAll(r);
+    if (arr) { return arr.length; }
+    var t = Number(r.total);
+    if (t > 0) { return t; }
+    return Number(r.perAttempt) || 15;
+  }
+  function progAn(r) {
+    if (!r.prog) { return null; }
+    if (typeof r.prog.answered === 'number') { return r.prog.answered; }
+    var arr = progAll(r);
+    if (!arr) { return null; }
+    var n = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[i];
+      if (typeof a === 'number' ? a >= 0 : String(a == null ? '' : a).trim() !== '') { n++; }
+    }
+    return n;
+  }
   function progTxt(r) {
     if (r.status === 'locked' || r.status === 'stopped') {
       if (!r.prog || !r.prog.cur) { return 'اتقفل قبل ما نسجّل التقدّم'; }
-      var l = 'وقف عند سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+      var l = 'وقف عند سؤال ' + r.prog.cur + ' من ' + progLen(r);
       if (Number(r.prog.sel) >= 0) { l += ' · اختار ' + (OL[r.prog.sel] || ''); }
+      var la = progAn(r);
+      if (typeof la === 'number') { l += ' · جاوب ' + la; }
       return l;
     }
     if (r.status !== 'active') { return '—'; }
     if (!r.prog || !r.prog.cur) { return 'لسه بادئ'; }
-    var s = 'سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+    var s = 'سؤال ' + r.prog.cur + ' من ' + progLen(r);
     s += (Number(r.prog.sel) >= 0 ? (' · اختار ' + (OL[r.prog.sel] || '')) : ' · لسه مختارش');
-    var an = r.prog.answered;
-    if (typeof an !== 'number') {
-      var arr = r.prog.all;
-      if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (eA1) { arr = null; } }
-      if (arr && arr.length) { an = 0; for (var ai = 0; ai < arr.length; ai++) { if (Number(arr[ai]) >= 0) { an++; } } }
-      else { an = null; }
-    }
+    var an = progAn(r);
     if (typeof an === 'number') { s += ' · جاوب ' + an; }
     return s;
   }
@@ -210,7 +232,7 @@
     var score = st === 'submitted' ? ('<div class="end"><b>' + esc(r.score) + '<small>/' + esc(r.total) + '</small></b><span>' + hm(r.at || r.end) + '</span></div>') : '';
     var bar = '';
     if (st === 'active' && r.prog && r.prog.cur) {
-      var pc = Math.max(0, Math.min(100, Math.round((Number(r.prog.cur) / (Number(r.perAttempt) || 15)) * 100)));
+      var pc = Math.max(0, Math.min(100, Math.round((Number(r.prog.cur) / progLen(r)) * 100)));
       bar = '<div class="prog"><i style="width:' + pc + '%"></i></div>';
     } else if (st === 'submitted') {
       bar = '<div class="prog ok"><i style="width:100%"></i></div>';
