@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" style="background:#0B1730">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0B1730">
+<meta name="theme-color" content="#f7f5f2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="لوحة الكويز">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="admin-manifest.webmanifest">
@@ -18,162 +18,245 @@
 <title>لوحة الكويز — م. أحمد حسام</title>
 </head>
 <body>
-<div class="pg">
-  <div class="hero">
-    <div class="tb">
-      <button class="ib" id="menuBtn" type="button" aria-label="القائمة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h11"/></svg></button>
-      <div class="brand">
-        <div class="cap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5 12 4.5 2 9.5l10 5 10-5Z"/><path d="M6.5 12v4.6c0 1.2 2.5 2.4 5.5 2.4s5.5-1.2 5.5-2.4V12"/></svg></div>
-        <div class="t"><b id="appName">منصّة الكويزات</b><span id="appSub">لوحة المشرف</span></div>
-      </div>
-      <div class="end">
-        <div class="lng" dir="ltr"><span data-lang="ar" class="on">ع</span><span data-lang="en">EN</span></div>
-        <button class="avt" id="acctBtn" type="button" aria-label="الحساب"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-1.6a4.4 4.4 0 0 0-4.4-4.4H9.4A4.4 4.4 0 0 0 5 19.4V21"/><circle cx="12" cy="7.4" r="4.1"/></svg></button>
-      </div>
-    </div>
-    <div class="wel"><div class="hi"><i></i><span id="greet">مرحباً بك م. أحمد حسام</span></div><p id="greetSub">لوحة التحكم الرئيسية</p></div>
+
+<!-- boot: nothing is painted until the session resolves -->
+<div class="boot" id="boot">
+  <div class="bootcard">
+    <div class="bootbar"><i></i></div>
+    <div class="bootbar w70"><i></i></div>
+    <div class="bootbar w45"><i></i></div>
   </div>
-
-  <div class="wrap">
-    <div class="sgn" id="sgn">
-      <div class="eic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></div>
-      <b id="sgnTitle">اللوحة مقفولة</b>
-      <p id="sgnSub">ادخل بحساب جوجل بتاعك. اللوحة بتفتح لحساب م. أحمد حسام بس.</p>
-      <div class="gbox" id="gbtn"></div>
-      <div class="msg" id="sgnMsg"></div>
-    </div>
-
-    <div id="app" style="display:none">
-      <div id="paneLive" class="pane" style="display:block">
-        <div id="dash">
-          <div class="stats" id="dashStats"></div>
-          <div id="dashQuiz"></div>
-          <div class="sec"><h3>المحاولات المباشرة</h3><span class="cnt" id="count">0</span></div>
-          <div class="toolsbar">
-            <input type="search" id="qSearch" placeholder="ابحث باسم الطالب" autocomplete="off">
-            <button class="btn red" id="closeBtn" type="button">اقفل الكويز</button>
-            <button class="btn green" id="expBtn" type="button">تصدير</button>
-          </div>
-          <div class="metaRow">
-            <span id="quizSlot"></span>
-            <span class="pill" id="quizNow" style="display:none"></span>
-            <span class="pill" id="carryTag" style="display:none"></span>
-            <span class="pill" id="closedTag" style="display:none">الكويز مقفول</span>
-            <span class="pill" id="lastup"></span>
-          </div>
-          <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
-          <div id="quizDelList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
-          <div id="list" class="alist"></div>
-          <div class="sec" style="margin-top:16px"><h3>إجراءات سريعة</h3></div>
-          <div class="qa" id="qa"></div>
-        </div>
-      </div>
-      <div id="paneQuiz" class="pane">
-      <div class="card">
-        <div class="nm">الكويز الحالي</div>
-        <div class="meta" id="curQuiz">…</div>
-        <div class="tools" style="margin-top:10px">
-          <button class="btn" id="revertBtn">رجّع الكويز اللي قبله</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="nm">مكتبة الكتب</div>
-        <div class="meta">ارفع الكتاب مرة واحدة ويفضل محفوظ عندك، وتولّد منه كويزات وقت ما تحب من غير ما ترفعه تاني.</div>
-        <label for="bookSel">الكتب المحفوظة</label>
-        <select id="bookSel"></select>
-        <div id="bookInfo" class="meta"></div>
-        <div id="bookRows" class="bookrows"></div>
-        <div class="tools" style="margin-top:8px">
-          <button class="btn" id="bookDelBtn">امسح الكتاب المختار</button>
-        </div>
-        <label for="bookFile">أضف كتاب جديد (PDF)</label>
-        <input type="file" id="bookFile" accept="application/pdf,.pdf">
-        <label for="bookName">اسم الكتاب</label>
-        <input type="text" id="bookName" placeholder="مثال: أنظمة معلومات المؤسسات">
-        <div class="tools" style="margin-top:10px">
-          <button class="btn gold" id="bookAddBtn">احفظ الكتاب في مكتبتي</button>
-        </div>
-        <div id="bookMsg" class="meta"></div>
-      </div>
-      <div class="card">
-        <div class="nm">كويز جديد من كتاب</div>
-        <div class="meta">اختار الكتاب من المكتبة، اكتب الفصل أو مدى الفصول، وبعدها راجع الأسئلة وعدّل اللي تحبه قبل النشر. مفيش حاجة بتوصل للطلبة غير لما تضغط «انشر الكويز».</div>
-        <label for="chNo">المادة اللي تتولّد منها</label>
-        <input type="text" id="chNo" placeholder="مثال: الكتاب كله">
-        <div class="meta">تكتب: «الكتاب كله» أو «من صفحة 21 لصفحة 30» أو «من الفصل 6 إلى 10».</div>
-        <label for="genN">عدد الأسئلة اللي تتولّد</label>
-        <input type="text" id="genN" placeholder="30">
-        <div class="meta" id="genNHint">من 5 لـ 100 سؤال — اللي تكتبه هو اللي هيتولّد.</div>
-        <label for="genType">نوع الأسئلة</label>
-        <select id="genType">
-          <option value="mcq">اختيار من متعدد</option>
-          <option value="tf">صح وغلط</option>
-          <option value="essay">مقالي (تصححه بنفسك)</option>
-          <option value="mixed">متنوع — الثلاثة مع بعض</option>
-        </select>
-        <label for="genLevel">مستوى الأسئلة</label>
-        <select id="genLevel">
-          <option value="easy">سهل</option>
-          <option value="medium">متوسط</option>
-          <option value="hard">صعب</option>
-          <option value="mixed" selected>متنوع</option>
-        </select>
-        <label for="newTitle">اسم الكويز اللي هيظهر للطلبة</label>
-        <input type="text" id="newTitle" placeholder="كويز: …">
-        <label for="newSub">السطر اللي تحت الاسم</label>
-        <input type="text" id="newSub" placeholder="قسم نظم المعلومات — إعداد م. أحمد حسام">
-        <label for="perA">عدد الأسئلة لكل طالب</label>
-        <input type="text" id="perA" placeholder="15">
-        <div class="meta" id="perAHint">من 5 لـ 50 سؤال، ولو أكبر من عدد الأسئلة المتاحة هيبقى المتاح.</div>
-        <label for="minsA">مدة الكويز بالدقايق</label>
-        <input type="text" id="minsA" placeholder="20">
-        <div class="tools" style="margin-top:12px">
-          <button class="btn gold" id="extractBtn">ولّد أسئلة الفصل</button>
-        </div>
-        <div id="extractMsg" class="meta"></div>
-        <div id="genProg" class="meta" style="font-weight:600"></div>
-      </div>
-      <div id="reviewWrap" style="display:none">
-        <div class="warnbox" id="reviewWarn"></div>
-        <div id="reviewList"></div>
-        <div class="tools">
-          <button class="btn gold" id="publishBtn">انشر الكويز</button>
-          <button class="btn" id="cancelPub">إلغاء</button>
-        </div>
-        <div id="pubMsg" class="meta"></div>
-      </div>
-      <div class="card">
-        <div style="font-weight:800;margin-bottom:8px">أدوات الكويز</div>
-        <button class="btn ghost" id="trialBtn" type="button">جرّب كطالب — مفيش صف بيتسجل</button>
-        <div class="meta" id="trialMsg"></div>
-        <label for="schOpen">يفتح لوحده الساعة</label>
-        <input type="datetime-local" id="schOpen">
-        <label for="schClose">يقفل لوحده الساعة</label>
-        <input type="datetime-local" id="schClose">
-        <button class="btn" id="schBtn" type="button">احفظ المواعيد</button>
-        <div class="meta" id="schMsg"></div>
-        <button class="btn ghost" id="bkBtn" type="button">خد نسخة احتياطية دلوقتي</button>
-        <button class="btn ghost" id="setupBtn" type="button">شغّل النسخ اليومي والإشعارات</button>
-        <div class="meta" id="bkMsg"></div>
-      </div>
-    </div>
-    </div>
-
-    <div id="denied" style="display:none"></div>
-  </div>
-
-  <div class="nav" id="nav"></div>
 </div>
 
-<div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet"></div>
+<!-- sign in (also the landing place when the device does not match) -->
+<div class="sgnwrap" id="sgn" hidden>
+  <div class="sgncard">
+    <div class="sgnic">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="3.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 15v2"/></svg>
+    </div>
+    <b id="sgnTitle">اللوحة مقفولة</b>
+    <p id="sgnSub">ادخل بحساب جوجل بتاعك. اللوحة بتفتح لحساب م. أحمد حسام بس.</p>
+    <div class="gbox" id="gbtn"></div>
+    <div class="sgnmsg" id="sgnMsg"></div>
+  </div>
+  <div class="sgnfoot">لوحة الكويز · م. أحمد حسام</div>
+</div>
+
+<div id="denied" hidden></div>
+
+<div class="app" id="app" hidden>
+  <header class="greet">
+    <button class="ava" id="acctBtn" type="button" aria-label="الحساب">أح</button>
+    <div class="t"><span id="greetHi">مساء الخير</span><b id="greetName">م. أحمد حسام</b></div>
+    <button class="bell" id="bellBtn" type="button" aria-label="الإشعارات">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    </button>
+  </header>
+
+  <main id="panes">
+
+    <!-- ============ الرئيسية ============ -->
+    <section class="pane on" id="paneHome">
+      <div id="heroCard"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="sec">
+        <h3>المحاولات المباشرة</h3>
+        <span class="cnt" id="liveCount">0</span>
+        <span class="live"><i class="dot live"></i>مباشر</span>
+      </div>
+      <div class="searchrow">
+        <input type="search" id="qSearch" placeholder="ابحث باسم الطالب" autocomplete="off">
+      </div>
+      <div class="net" id="net" hidden></div>
+      <div id="liveList"></div>
+      <div class="foot"><span id="lastup"></span></div>
+    </section>
+
+    <!-- ============ الكويز ============ -->
+    <section class="pane" id="paneQuiz">
+      <div class="phead">
+        <div class="ttl"><b>الكويزات</b><span id="quizSub"></span></div>
+        <button class="ibtn" id="newQuizBtn" type="button" aria-label="كويز جديد">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div id="quizCards"></div>
+
+      <!-- create view (pushed over the quiz list) -->
+      <div class="subview" id="createWrap" hidden>
+        <div class="subhead">
+          <button class="back" id="backCreate" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
+          </button>
+          <b>كويز جديد</b>
+        </div>
+
+        <div class="card">
+          <div class="cardhd"><b>من أنهي كتاب؟</b></div>
+          <div class="field">
+            <label for="bookSel">الكتب المحفوظة</label>
+            <select id="bookSel"></select>
+          </div>
+          <div class="meta" id="bookInfo"></div>
+          <div class="bookrows" id="bookRows"></div>
+          <details class="more">
+            <summary>أضف كتاب جديد للمكتبة</summary>
+            <div class="field"><label for="bookFile">ملف PDF</label><input type="file" id="bookFile" accept="application/pdf,.pdf"></div>
+            <div class="field"><label for="bookName">اسم الكتاب</label><input type="text" id="bookName" placeholder="مثال: أنظمة معلومات المؤسسات"></div>
+            <button class="btn sec full" id="bookAddBtn" type="button">احفظ الكتاب في مكتبتي</button>
+            <div class="meta" id="bookMsg"></div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="cardhd"><b>من أنهي جزء؟</b></div>
+          <div class="field">
+            <label for="chNo">الفصل أو الصفحات</label>
+            <input type="text" id="chNo" placeholder="الفصل الأول · ١٩ · من الفصل 6 إلى 10 · الكتاب كله" autocomplete="off">
+          </div>
+          <div class="meta">تكتب بأي صيغة: «الفصل الأول»، «١»، «19»، «من صفحة 21 لصفحة 30»، «من الفصل 6 إلى 10»، أو «الكتاب كله».</div>
+          <div class="row2">
+            <div class="field">
+              <label for="genType">نوع الأسئلة</label>
+              <select id="genType">
+                <option value="mcq">اختيار من متعدد</option>
+                <option value="tf">صح وغلط</option>
+                <option value="essay">مقالي</option>
+                <option value="mixed">متنوع</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="genLevel">المستوى</label>
+              <select id="genLevel">
+                <option value="easy">سهل</option>
+                <option value="medium">متوسط</option>
+                <option value="hard">صعب</option>
+                <option value="mixed" selected>متنوع</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn full" id="extractBtn" type="button">ولّد الأسئلة</button>
+          <div class="meta" id="genProg"></div>
+          <div class="msg" id="extractMsg"></div>
+        </div>
+
+        <div id="reviewWrap" hidden>
+          <div class="card">
+            <div class="cardhd"><b>راجع قبل النشر</b><span class="chip" id="reviewCount"></span></div>
+            <div class="warnbox" id="reviewWarn"></div>
+          </div>
+          <div id="reviewList"></div>
+          <div class="card">
+            <div class="cardhd"><b>إعدادات الكويز</b></div>
+            <div class="field"><label for="newTitle">اسم الكويز اللي هيظهر للطلبة</label><input type="text" id="newTitle" placeholder="كويز: …"></div>
+            <div class="field"><label for="newSub">السطر اللي تحت الاسم</label><input type="text" id="newSub" placeholder="قسم نظم المعلومات — إعداد م. أحمد حسام"></div>
+            <div class="row2">
+              <div class="field"><label for="perA">أسئلة لكل طالب</label><input type="text" id="perA" inputmode="numeric" placeholder="15"></div>
+              <div class="field"><label for="minsA">المدة بالدقايق</label><input type="text" id="minsA" inputmode="numeric" placeholder="20"></div>
+            </div>
+            <div class="meta" id="perAHint">من 5 لـ 50 سؤال لكل طالب، ولو أكبر من المتاح هيبقى المتاح.</div>
+            <button class="btn full" id="publishBtn" type="button">انشر الكويز</button>
+            <button class="btn ghost full" id="cancelPub" type="button">إلغاء</button>
+            <div class="msg" id="pubMsg"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ الطلاب ============ -->
+    <section class="pane" id="paneStudents">
+      <div class="phead">
+        <div class="ttl"><b>الطلاب</b><span id="stuSub"></span></div>
+        <button class="ibtn" id="expBtn" type="button" aria-label="تصدير كشف النتائج">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+        </button>
+      </div>
+      <div class="chips" id="stuFilters"></div>
+      <div id="studentsList"></div>
+      <div class="foot"><span id="stuFoot"></span></div>
+    </section>
+
+    <!-- ============ الإعدادات ============ -->
+    <section class="pane" id="paneSettings">
+      <div class="phead"><div class="ttl"><b>الإعدادات</b><span>الحساب والنسخ والإشعارات</span></div></div>
+
+      <div class="card" id="setAccount"></div>
+
+      <div class="card">
+        <div class="cardhd"><b>الشكل</b></div>
+        <div class="row">
+          <div class="k"><b>الوضع الليلي</b><span>لو الشاشة بتتعبك بالليل</span></div>
+          <button class="switch" id="themeToggle" type="button" role="switch" aria-checked="false"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="k"><b>خلفية الموقع</b><span>بتظهر للطلبة كمان</span></div>
+          <button class="btn sec sm" id="bgBtn" type="button">اختار</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardhd"><b>النسخ والإشعارات</b></div>
+        <div class="row">
+          <div class="k"><b>نسخة احتياطية دلوقتي</b><span id="bkSub">نسخة من الشيت كله</span></div>
+          <button class="btn sec sm" id="bkBtn" type="button">خد نسخة</button>
+        </div>
+        <div class="row">
+          <div class="k"><b>النسخ اليومي والإشعارات</b><span>نسخة 3 الفجر وفحص المواعيد كل دقيقة</span></div>
+          <button class="btn sec sm" id="setupBtn" type="button">شغّل</button>
+        </div>
+        <div class="meta" id="bkMsg"></div>
+      </div>
+
+      <div class="card">
+        <div class="cardhd"><b>الطلبة والبناء</b></div>
+        <div class="row">
+          <div class="k"><b>لينك الطلبة</b><span id="linkTxt" dir="ltr">…</span></div>
+          <div class="rowbtns">
+            <button class="btn sec sm" id="linkCopy" type="button">انسخ</button>
+            <button class="btn sec sm" id="linkOpen" type="button">افتح</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="k"><b>نسخة اللوحة</b><span id="buildNum" dir="ltr">…</span></div>
+          <button class="btn sec sm" id="reloadBtn" type="button">حدّث</button>
+        </div>
+        <div class="row">
+          <div class="k"><b>جرّب كطالب</b><span>مفيش صف بيتسجل</span></div>
+          <button class="btn sec sm" id="trialBtn" type="button">جرّب</button>
+        </div>
+        <div class="meta" id="trialMsg"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock" id="dock">
+    <button class="on" data-nav="home" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7v9a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1v-9Z"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button data-nav="quiz" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+      <span>الكويز</span>
+    </button>
+    <button data-nav="students" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M16.5 5.4a3 3 0 0 1 0 5.6"/><path d="M18 14.6a5.6 5.6 0 0 1 3.2 4.6"/></svg>
+      <span>الطلاب</span>
+    </button>
+    <button data-nav="settings" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10.3 3.6a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.2a7 7 0 0 1 1.6.9l1.1-.5a1 1 0 0 1 1.2.3l.8 1.2a1 1 0 0 1-.2 1.2l-.9.8a7 7 0 0 1 0 1.8l.9.8a1 1 0 0 1 .2 1.2l-.8 1.2a1 1 0 0 1-1.2.3l-1.1-.5a7 7 0 0 1-1.6.9l-.2 1.2a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.2a7 7 0 0 1-1.6-.9l-1.1.5a1 1 0 0 1-1.2-.3l-.8-1.2a1 1 0 0 1 .2-1.2l.9-.8a7 7 0 0 1 0-1.8l-.9-.8a1 1 0 0 1-.2-1.2l.8-1.2a1 1 0 0 1 1.2-.3l1.1.5a7 7 0 0 1 1.6-.9Z"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden></div>
 
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-10-54';</script>
-<script src="config.js?v=2026-12-10-54"></script>
-<script src="quiz-switch.js?v=2026-12-10-59"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-10-66';</script>
+<script>document.write('<scr' + 'ipt src="config.js?v=' + Date.now() + '"><\/scr' + 'ipt>');</script>
 <script>document.write('<scr' + 'ipt src="admin.js?v=' + Date.now() + '"><\/scr' + 'ipt>');</script>
 </body>
 </html>
