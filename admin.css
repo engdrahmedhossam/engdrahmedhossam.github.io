@@ -294,3 +294,7 @@ body:before{
 /* edge to edge: no white rubber-band above the header */
 html{overscroll-behavior-y:none;background:#0B1730}
 body{overscroll-behavior-y:none}
+
+/* account photo fills the same circle, icon hidden when a photo is set */
+.avt.hasphoto svg{display:none}
+.avt.hasphoto{background-color:#0B1730}

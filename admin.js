@@ -1149,6 +1149,7 @@
         '<div class="row"><span class="k">أدوات الكويز</span><button class="btn sm" id="shTools" type="button">افتح</button></div>' +
         '<div class="row"><span class="k">نسخة احتياطية دلوقتي</span><button class="btn sm" id="shBk" type="button">خد نسخة</button></div>' +
         '<div class="row"><span class="k">النسخ اليومي والإشعارات</span><button class="btn sm" id="shSetup" type="button">شغّل</button></div>' +
+        '<div class="row"><span class="k">صورة الحساب</span><span style="display:flex;gap:8px"><button class="btn sm" id="shAvaPick" type="button">اختار صورة</button><button class="btn sm" id="shAvaClr" type="button">امسح</button></span></div>' +
         '<div class="row"><span class="k">تسجيل الخروج</span><button class="btn sm red" id="shOut" type="button">خروج</button></div>';
     } else {
       var rows = (window.__rows || []).filter(function (r) { return Number(r.essayN || 0) > (Number(r.essayMarked) || 0); });
@@ -1210,6 +1211,69 @@
     box.addEventListener('touchend', function (ev) { ev.preventDefault(); fire(ev); }, { passive: false });
   });
   if ($('acctBtn')) { $('acctBtn').onclick = function () { openSheet('more'); }; }
+
+  /* ---------- account photo (device-local, persists across reloads) ---------- */
+  function applyAvatar() {
+    var b = $('acctBtn'); if (!b) { return; }
+    var v = '';
+    try { v = localStorage.getItem('qz_avatar') || ''; } catch (e) { v = ''; }
+    if (v) {
+      b.style.backgroundImage = 'url("' + v + '")';
+      b.style.backgroundSize = 'cover';
+      b.style.backgroundPosition = 'center';
+      b.classList.add('hasphoto');
+    } else {
+      b.style.backgroundImage = '';
+      b.classList.remove('hasphoto');
+    }
+  }
+  function pickAvatar() {
+    var inp = document.getElementById('qzAvaFile');
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'qzAvaFile';
+      inp.style.position = 'fixed'; inp.style.left = '-9999px';
+      document.body.appendChild(inp);
+      inp.onchange = function () {
+        var f = (inp.files && inp.files[0]) || null;
+        if (!f) { return; }
+        var fr = new FileReader();
+        fr.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var S = 200, cv = document.createElement('canvas');
+              cv.width = S; cv.height = S;
+              var cx = cv.getContext('2d');
+              var side = Math.min(img.width, img.height);
+              cx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+              var url = cv.toDataURL('image/jpeg', 0.86);
+              localStorage.setItem('qz_avatar', url);
+              applyAvatar();
+              try { closeSheet(); } catch (eC) {}
+            } catch (eD) {}
+            inp.value = '';
+          };
+          img.onerror = function () { inp.value = ''; };
+          img.src = String(fr.result || '');
+        };
+        fr.readAsDataURL(f);
+      };
+    }
+    inp.click();
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.id) { return; }
+    if (t.id === 'shAvaPick') { ev.preventDefault(); pickAvatar(); }
+    else if (t.id === 'shAvaClr') {
+      ev.preventDefault();
+      try { localStorage.removeItem('qz_avatar'); } catch (e) {}
+      applyAvatar();
+      try { closeSheet(); } catch (e2) {}
+    }
+  }, true);
+  applyAvatar();
   if ($('menuBtn')) { $('menuBtn').onclick = function () { openSheet('more'); }; }
 
   /* ---------------- boot ---------------- */
