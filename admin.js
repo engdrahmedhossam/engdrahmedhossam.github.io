@@ -172,15 +172,25 @@
     if (r.status === 'active') { return 'active'; }
     return 'left';
   }
+  var OL = ['أ', 'ب', 'ج', 'د', 'هـ'];
   function progTxt(r) {
     if (r.status === 'locked') {
       if (!r.prog || !r.prog.cur) { return 'اتقفل قبل ما نسجّل التقدّم'; }
-      return 'وقف عند سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+      var l = 'وقف عند سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+      if (Number(r.prog.sel) >= 0) { l += ' · اختار ' + (OL[r.prog.sel] || ''); }
+      return l;
     }
-    if (r.status !== 'active') { return ''; }
+    if (r.status !== 'active') { return '—'; }
     if (!r.prog || !r.prog.cur) { return 'لسه بادئ'; }
     var s = 'سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+    s += (Number(r.prog.sel) >= 0 ? (' · اختار ' + (OL[r.prog.sel] || '')) : ' · لسه مختارش');
     var an = r.prog.answered;
+    if (typeof an !== 'number') {
+      var arr = r.prog.all;
+      if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (eA1) { arr = null; } }
+      if (arr && arr.length) { an = 0; for (var ai = 0; ai < arr.length; ai++) { if (Number(arr[ai]) >= 0) { an++; } } }
+      else { an = null; }
+    }
     if (typeof an === 'number') { s += ' · جاوب ' + an; }
     return s;
   }
@@ -398,17 +408,39 @@
     var itemsN = (d.items || []).length, totN = Number(d.total) || itemsN, storedN = Number(d.score) || 0;
     var r0 = null;
     for (var i0 = 0; i0 < ROWS.length; i0++) { if (String(ROWS[i0].attempt) === String(a)) { r0 = ROWS[i0]; break; } }
-    var h = '';
-    if (r0) {
-      h += '<div class="meta">' + esc(String(r0.name || '').trim() || 'بدون اسم') + ' · ' + esc(String(r0.group || '—')) + (progTxt(r0) ? (' · ' + esc(progTxt(r0))) : '') + '</div>';
-      var dv = [r0.devId, r0.dev, r0.devIp].filter(Boolean);
-      if (dv.length) { h += '<div class="dev">' + dv.map(function (x) { return '<span dir="ltr">' + esc(x) + '</span>'; }).join('') + '</div>'; }
+    r0 = r0 || {};
+    var lbx = LBL[r0.status] || ['—', 'warn'];
+    var scoreTxt = (r0.status === 'submitted') ? (String(r0.score) + ' / ' + String(r0.total)) : '—';
+    var noteTxt = String(r0.why || '').trim();
+    if (Number(r0.resumeUntil) > 0) { noteTxt = noteTxt ? (noteTxt + ' · مسموح بالاستكمال') : 'مسموح بالاستكمال'; }
+    var msgTxt = String(r0.note || '').trim();
+    function kvrow(k, v) {
+      return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:5px 0;border-bottom:1px solid var(--soft2);font-size:12.5px">' +
+        '<span style="color:var(--tx2);flex:0 0 auto">' + k + '</span>' +
+        '<b style="font-weight:600;text-align:left;min-width:0;word-break:break-word">' + v + '</b></div>';
     }
-    h += '<div class="acts">' +
-      '<button class="btn sm sec" data-sa="resume" data-a="' + esc(a) + '" type="button">استكمال</button>' +
-      '<button class="btn sm sec" data-sa="allow" data-a="' + esc(a) + '" type="button">اسمح بمحاولة</button>' +
-      '<button class="btn sm danger" data-sa="unlock" data-a="' + esc(a) + '" type="button">افتح/حذف</button>' +
+    var h = '<div>' +
+      kvrow('الطالب', esc(String(r0.name || '').trim() || 'بدون اسم')) +
+      kvrow('المجموعة', esc(String(r0.group || '—'))) +
+      kvrow('الحالة', '<span class="chip ' + lbx[1] + '">' + lbx[0] + '</span>') +
+      kvrow('التقدم', esc(progTxt(r0) || '—')) +
+      kvrow('الدرجة', esc(scoreTxt)) +
+      kvrow('بدأ', esc(hm(r0.started) || '—')) +
+      kvrow('انتهى', esc(r0.finished ? hm(r0.finished) : '—')) +
+      kvrow('ملاحظة', esc(noteTxt || '—')) +
+      kvrow('رسالة الطالب', esc(msgTxt || '—')) +
       '</div>';
+    var dv = [r0.devId, r0.dev, r0.devIp].filter(Boolean);
+    if (dv.length) { h += '<div class="dev">' + dv.map(function (x) { return '<span dir="ltr">' + esc(x) + '</span>'; }).join(' · ') + '</div>'; }
+    h += '<div class="acts">' +
+      '<button class="btn sm danger" data-sa="unlock" data-a="' + esc(a) + '" type="button">فتح/احذف</button>' +
+      '<button class="btn sm sec" data-sa="wrongs" data-a="' + esc(a) + '" type="button">الأخطاء</button>' +
+      '<button class="btn sm sec" data-sa="resume" data-a="' + esc(a) + '" type="button">استكمال</button>' +
+      '</div>';
+    h += '<div class="acts" style="margin-top:6px">' +
+      '<button class="btn sm sec" data-sa="allow" data-a="' + esc(a) + '" type="button">اسمح بمحاولة</button>' +
+      '</div>';
+    h += '<div id="detItems">';
     h += '<div style="font-size:13px;font-weight:600;margin-top:10px">صح ' + d.right + ' · غلط ' + d.wrong + ' · لم يجب ' + d.blank + ' · من ' + itemsN + ' سؤال</div>';
     h += '<div class="meta">الدرجة المسجّلة: ' + storedN + ' من ' + totN + (esN ? (' · مقالي ' + esN + ' اتصحح منهم ' + esM) : '') + ((totN > itemsN) ? (' · ' + (totN - itemsN) + ' سؤال من الكويز الأصلي مش موجود في بنك الأسئلة الحالي، فمش ظاهر تحت') : '') + '</div>';
     (d.items || []).forEach(function (it) {
@@ -430,6 +462,7 @@
       var txt = it.blank ? 'لم يجب' : ('اختار ' + it.yours + (it.ok ? ' — صح' : (' — غلط · الصح: ' + it.right)));
       h += '<div class="' + cls + '"><b>سؤال ' + it.n + ': </b>' + esc(txt) + '</div>';
     });
+    h += '</div>';
     h += '<div class="markrow" style="margin-top:12px"><button class="btn sec sm" id="detBack" type="button">اقفل التفاصيل</button></div>';
     box.innerHTML = h;
     Array.prototype.forEach.call(box.querySelectorAll('button[data-sa]'), function (btn) {
@@ -445,6 +478,11 @@
         }
         btn.setAttribute('data-armed', '1'); btn.textContent = 'متأكد؟';
         setTimeout(function () { if (btn.getAttribute('data-armed') === '1') { btn.setAttribute('data-armed', ''); btn.textContent = 'افتح/حذف'; } }, 8000);
+        return;
+      }
+      if (act === 'wrongs') {
+        var it = document.getElementById('detItems');
+        if (it) { it.style.display = (it.style.display === 'none') ? '' : 'none'; }
         return;
       }
       if (act === 'allow') {
