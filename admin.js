@@ -145,7 +145,7 @@
   }
 
   /* ---------- state ---------- */
-  var QUIZ = ls(QK), QUIZZES = [], META = {}, ROWS = [], FILTER = 'all', OPEN_DET = '', DET = {};
+  var QUIZ = ls(QK), QUIZZES = [], META = {}, ROWS = [], OPEN_DET = '', DET = {};
   var V = 0, SEQ = 0, INFLIGHT = 0, SEEN = null, BAD = 0;
 
   /* per-attempt card state that has to survive every repaint of the board */
@@ -271,6 +271,11 @@
     return { rows: out, scoped: true, legacy: leg };
   }
 
+  /* one definition of the rows the panel shows for the quiz on screen: every attempt
+     except blocked ones. The students screen's الكل tab and the home card's numbers
+     all read this, so the same thing can never show two different counts. */
+  function panelRows() { return rowsForQuiz().rows.filter(function (r) { return r.status !== 'blocked'; }); }
+
   function renderHero() {
     var box = $('heroCard'); if (!box) { return; }
     var m = META[QUIZ] || {};
@@ -289,7 +294,7 @@
       return;
     }
     var RQ = rowsForQuiz();
-    var own = RQ.rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var own = panelRows();
     var sub = own.filter(function (r) { return r.status === 'submitted'; }).length;
     var closed = !isOpen(q);
     var pct = own.length ? Math.round(sub * 100 / own.length) : 0;
@@ -315,15 +320,18 @@
   function renderTiles() {
     var box = $('tiles'); if (!box) { return; }
     var RQ = rowsForQuiz();
-    var own = RQ.rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var own = panelRows();
     var sub = own.filter(function (r) { return r.status === 'submitted'; });
+    /* the average is about this quiz only, so a carried attempt from the previous
+       quiz never pulls it */
+    var graded = sub.filter(function (r) { return !r.carry; });
     var sum = 0, tot = 0;
-    sub.forEach(function (r) { sum += Number(r.score) || 0; tot += Number(r.total) || 0; });
-    var avg = sub.length ? (sum / sub.length) : 0;
-    var per = tot && sub.length ? Math.round(tot / sub.length) : 15;
+    graded.forEach(function (r) { sum += Number(r.score) || 0; tot += Number(r.total) || 0; });
+    var avg = graded.length ? (sum / graded.length) : 0;
+    var per = tot && graded.length ? Math.round(tot / graded.length) : 15;
     var th = '<div class="tile"><span>الطلاب</span><b>' + (RQ.scoped ? own.length : '—') + '</b></div>' +
       '<div class="tile"><span>المحاولات</span><b>' + (RQ.scoped ? sub.length : '—') + '<i> سلّموا</i></b></div>' +
-      '<div class="tile"><span>المتوسط</span><b>' + (RQ.scoped && sub.length ? (Math.round(avg * 10) / 10) : '—') + '<i>/' + per + '</i></b></div>';
+      '<div class="tile"><span>المتوسط</span><b>' + (RQ.scoped && graded.length ? (Math.round(avg * 10) / 10) : '—') + '<i>/' + per + '</i></b></div>';
     if (box.getAttribute('data-sig') === th) { return; }
     box.setAttribute('data-sig', th);
     box.innerHTML = th;
@@ -687,21 +695,11 @@
   /* ---------- students ---------- */
   function renderStudents() {
     var box = $('studentsList'); if (!box) { return; }
-    var all = ROWS.filter(function (r) { return r.status !== 'blocked'; });
+    var all = panelRows();
     var sub = all.filter(function (r) { return r.status === 'submitted'; });
-    var act = all.filter(function (r) { return r.status === 'active'; });
-    var left = all.filter(function (r) { return r.status !== 'submitted' && r.status !== 'active'; });
-    var f = $('stuFilters');
-    if (f) {
-      var defs = [['all', 'الكل', all.length], ['sub', 'سلّموا', sub.length], ['act', 'بيحلوا', act.length], ['left', 'خرجوا', left.length]];
-      f.innerHTML = defs.map(function (d) {
-        return '<button class="f' + (FILTER === d[0] ? ' on' : '') + '" data-f="' + d[0] + '" type="button">' + d[1] + ' · ' + d[2] + '</button>';
-      }).join('');
-      Array.prototype.forEach.call(f.querySelectorAll('[data-f]'), function (b) {
-        b.onclick = function () { FILTER = b.getAttribute('data-f'); renderStudents(); };
-      });
-    }
-    var rows = FILTER === 'sub' ? sub : (FILTER === 'act' ? act : (FILTER === 'left' ? left : all));
+    /* one list, no tabs: every attempt on this quiz, whatever state it is in.
+       the state is on the card as a badge. */
+    var rows = all;
     var sf = $('stuSub'); if (sf) { sf.textContent = sub.length + ' من ' + all.length + ' سلّموا'; }
     var ft = $('stuFoot'); if (ft) { ft.textContent = 'الدرجات بتتحدّث لوحدها · اسحب الكشف من فوق'; }
     if (!rows.length) {
@@ -1018,7 +1016,7 @@
      or just created. same rows the board reads, so there is one source of truth. */
   function entrantsData() {
     var RQ = rowsForQuiz();
-    var all = RQ.rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; });
+    var all = panelRows();
     var sub = 0;
     for (var i = 0; i < all.length; i++) { if (all[i].status === 'submitted') { sub++; } }
     return { all: all, sub: sub, scoped: RQ.scoped, legacy: RQ.legacy };
