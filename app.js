@@ -317,7 +317,7 @@
           loadMeta();
         }
       }
-    }).catch(function () {}).then(function () { S.pickBusy = false; });
+    }).catch(function () { try { if (!S_quiz) { err(t('errNet')); } } catch (eE) {} }).then(function () { S.pickBusy = false; });
   }
 
   /* ---------- start ---------- */
@@ -493,7 +493,7 @@
       var k = S.cur + '|' + ((typeof S.ans[S.cur] === 'number') ? S.ans[S.cur] : String(S.ans[S.cur] || '').length) + '|' + un;
       S.progKey = k;
       var selv = (typeof S.ans[S.cur] === 'number') ? S.ans[S.cur] : -1;
-      api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: selv, un: un, all: JSON.stringify(S.ans) }).catch(function () {});
+      api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: selv, un: un, all: JSON.stringify(S.ans), answered: un, ansJson: JSON.stringify(S.ans) }).catch(function () {});
     }, 600);
   }
 
@@ -555,8 +555,8 @@
       try {
         clearTimeout(S.progT);
         var un0 = 0;
-        S.ans.forEach(function (a) { if (a >= 0) un0++; });
-        api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: S.ans[S.cur], un: un0, all: JSON.stringify(S.ans) }).catch(function () {});
+        S.ans.forEach(function (a) { if (!blankAns(a)) { un0++; } });
+        api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: S.ans[S.cur], un: un0, all: JSON.stringify(S.ans), answered: un0, ansJson: JSON.stringify(S.ans) }).catch(function () {});
       } catch (e6) {}
       sendLock('غادر صفحة الكويز');
       showLocked();
@@ -593,13 +593,6 @@
   function doSubmit(auto) {
     if (S.over) return;
     if (S.trial) { trialFinish(); return; }
-    if (S.attempt && window.QZ_STATE_URL) {
-      fetchState().then(function (d) {
-        if (!quizOpenInFeed(d)) { S.closedByTeacher = true; showLocked(t('lkClosed')); return; }
-        doSubmitNow(auto);
-      }).catch(function () { doSubmitNow(auto); });
-      return;
-    }
     doSubmitNow(auto);
   }
 
@@ -616,7 +609,11 @@
     submitBg(0);
   }
 
-  function retrySub(n) { setTimeout(function () { submitBg(n + 1); }, Math.min(1000 * Math.pow(2, n), 15000)); }
+  var SUB_MAX = 12;
+  function retrySub(n) {
+    if (n >= SUB_MAX) { try { $('doneTitle').textContent = t('errNet'); $('doneBody').textContent = t('noteErr'); } catch (eS) {} return; }
+    setTimeout(function () { submitBg(n + 1); }, Math.min(1000 * Math.pow(2, n), 15000));
+  }
 
   function submitBg(n) {
     api('submit', { attempt: S.attempt, token: S.token, ans: S.ans }).then(function (d) {
@@ -666,6 +663,7 @@
       showDone();
     };
     (function trySend(n) {
+      if (n >= 12) { try { localStorage.removeItem('pendingSub'); } catch (eP) {} return; }
       api('submit', { attempt: p.attempt, token: p.token, ans: p.ans }).then(function (d) {
         if (d && d.ok && d.status === 'submitted') { showRecovered(d); }
         else if (d && d.ok && d.status === 'locked') { try { localStorage.removeItem('pendingSub'); } catch (e) {} }
@@ -912,6 +910,7 @@
     });
   }
   function checkVersion() {
+    if (S.attempt && !S.over) { return; }
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -1062,7 +1061,7 @@
     var st = $('s-start'); if (st) { st.style.display = ''; }
     paintState(true);
     S.pickBusy = false;
-    var sb = $('startBtn'); if (sb) { sb.textContent = t('start'); }
+    var sb = $('startBtn'); if (sb) { sb.disabled = false; sb.textContent = t('start'); }
     loadQuizPick();
   }
   var POLL_START = window.QZ_STATE_URL ? 1200 : 15000;
@@ -1073,7 +1072,7 @@
         if (onStartScreen()) { loadQuizPick(); } else { checkLive(); }
       }
     } catch (e) {}
-    setTimeout(pollLoop, onStartScreen() ? POLL_START : POLL_LIVE);
+    setTimeout(pollLoop, document.hidden ? 15000 : (onStartScreen() ? POLL_START : POLL_LIVE));
   })();
   ['visibilitychange', 'focus', 'pageshow'].forEach(function (ev) {
     window.addEventListener(ev, function () {
