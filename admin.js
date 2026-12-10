@@ -1661,19 +1661,23 @@
     function sync(on) { card.hidden = !!on; }
     if (!('Notification' in window)) { sync(true); return; }
     sync(Notification.permission === 'granted');
-    if (!window.OneSignalDeferred) { return; }
+    /* the sdk is already initialised by the time this runs, so call it directly:
+       a queued OneSignalDeferred callback never fires once the queue has been drained. */
+    function os() { return window.OneSignal || null; }
+    function permNow() { try { return os().Notifications.permission; } catch (e) { return null; } }
+    if (permNow() && permNow().then) { permNow().then(sync); }
     btn.onclick = function () {
+      var o = os();
+      if (!o || !o.Notifications) { alert('الإشعارات لسه بتجهّز — استنى لحظة وجرّب تاني.'); return; }
       btn.disabled = true; btn.textContent = 'بنجهّز…';
-      window.OneSignalDeferred.push(async function (OneSignal) {
-        var ok = false;
-        try { await OneSignal.Notifications.requestPermission(); ok = await OneSignal.Notifications.permission; } catch (e) { ok = false; }
+      o.Notifications.requestPermission().then(function () { return o.Notifications.permission; }).then(function (ok) {
         btn.disabled = false; btn.textContent = 'تشغيل الإشعارات';
         sync(ok);
         if (!ok) { alert('المتصفح مش مسامح بالإشعارات. من كروم: إعدادات الموقع ← الإشعارات ← السماح.'); }
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = 'تشغيل الإشعارات';
+        alert('حصل خطأ في طلب الإشعارات — جرّب تاني.');
       });
     };
-    window.OneSignalDeferred.push(async function (OneSignal) {
-      try { sync(await OneSignal.Notifications.permission); } catch (e) { }
-    });
   })();
 })();
