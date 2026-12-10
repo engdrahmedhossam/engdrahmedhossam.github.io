@@ -230,10 +230,13 @@
   function renderLive() {
     var rows = ROWS.filter(function (r) { return r.status !== 'blocked'; });
     var box = $('liveList'); if (!box) { return; }
-    box.innerHTML = rows.length
+    var lh = rows.length
       ? '<div class="list">' + rows.map(rowHtml).join('') + '</div>'
       : '<div class="empty"><div class="eic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M8 3.5h8"/><path d="M8.5 12h7"/></svg></div><b>لا توجد محاولات بعد</b><span>ستظهر هنا محاولات الطلاب لحظة دخولهم.</span></div>';
     var c = $('liveCount'); if (c) { c.textContent = String(rows.length); }
+    if (box.getAttribute('data-sig') === lh) { return; }
+    box.setAttribute('data-sig', lh);
+    box.innerHTML = lh;
     searchApply();
   }
 
@@ -275,10 +278,14 @@
     for (var i = 0; i < QUIZZES.length; i++) { if (QUIZZES[i].id === QUIZ) { q = QUIZZES[i]; } }
     var title = (m.title || (q && q.title) || '').trim();
     if (!title) {
-      box.innerHTML = '<div class="hero"><div class="top"><div><h2>مفيش كويز لسه</h2>' +
+      var h0 = '<div class="hero"><div class="top"><div><h2>مفيش كويز لسه</h2>' +
         '<div class="facts">ابدأ كويز جديد من هنا، والطلبة هيشوفوه على طول بعد النشر.</div></div></div>' +
         '<div class="cta"><button class="btn full" id="heroNew" type="button">انشر كويز جديد</button></div></div>';
-      if ($('heroNew')) { $('heroNew').onclick = openCreate; }
+      if (box.getAttribute('data-sig') !== h0) {
+        box.setAttribute('data-sig', h0);
+        box.innerHTML = h0;
+        if ($('heroNew')) { $('heroNew').onclick = openCreate; }
+      }
       return;
     }
     var RQ = rowsForQuiz();
@@ -290,13 +297,18 @@
     if (m.count) { facts.push(m.count + ' سؤال لكل طالب'); }
     if (m.minutes) { facts.push(m.minutes + ' دقيقة'); }
     if (m.chapter) { facts.push(m.chapter); }
-    box.innerHTML = '<div class="hero"><div class="top"><div style="flex:1;min-width:0">' +
+    var h1 = '<div class="hero"><div class="top"><div style="flex:1;min-width:0">' +
       '<h2>' + esc(title) + '</h2>' +
       '<div class="facts">' + esc(m.sub || '') + (facts.length ? ((m.sub ? ' · ' : '') + esc(facts.join(' · '))) : '') + '</div></div>' +
       '<span class="chip ' + (closed ? 'warn' : 'ok') + '">' + (closed ? 'مقفول' : 'مفتوح') + '</span></div>' +
       '<div class="row2"><div class="st"><b>' + (RQ.scoped ? (sub + ' من ' + own.length) : '—') + '</b><span>' + (RQ.scoped ? (RQ.legacy ? ('سلّموا من اللي بدأوا الكويز ده · منها ' + RQ.legacy + ' محاولة قديمة مش متسجلة بكويز') : 'سلّموا من إجمالي اللي بدأوا الكويز ده') : 'مش قادر أفصل محاولات الكويز ده') + '</span></div>' +
       '<div class="ring" style="--pct:' + pct + '"><i>' + pct + '%</i></div></div>' +
-      '<div class="cta"><button class="btn full" id="heroNew" type="button">انشر كويز جديد</button></div></div>';
+      '<div class="cta"><button class="btn full" id="heroEnter" type="button">اللي دخلوا الكويز · ' + (RQ.scoped ? own.length : 0) + '</button>' +
+      '<button class="btn sec full" id="heroNew" type="button">انشر كويز جديد</button></div></div>';
+    if (box.getAttribute('data-sig') === h1) { return; }
+    box.setAttribute('data-sig', h1);
+    box.innerHTML = h1;
+    if ($('heroEnter')) { $('heroEnter').onclick = openEntrantsSheet; }
     if ($('heroNew')) { $('heroNew').onclick = openCreate; }
   }
 
@@ -309,9 +321,12 @@
     sub.forEach(function (r) { sum += Number(r.score) || 0; tot += Number(r.total) || 0; });
     var avg = sub.length ? (sum / sub.length) : 0;
     var per = tot && sub.length ? Math.round(tot / sub.length) : 15;
-    box.innerHTML = '<div class="tile"><span>الطلاب</span><b>' + (RQ.scoped ? own.length : '—') + '</b></div>' +
+    var th = '<div class="tile"><span>الطلاب</span><b>' + (RQ.scoped ? own.length : '—') + '</b></div>' +
       '<div class="tile"><span>المحاولات</span><b>' + (RQ.scoped ? sub.length : '—') + '<i> سلّموا</i></b></div>' +
       '<div class="tile"><span>المتوسط</span><b>' + (RQ.scoped && sub.length ? (Math.round(avg * 10) / 10) : '—') + '<i>/' + per + '</i></b></div>';
+    if (box.getAttribute('data-sig') === th) { return; }
+    box.setAttribute('data-sig', th);
+    box.innerHTML = th;
   }
 
   function renderStats() { renderHero(); renderTiles(); renderLive(); }
@@ -324,7 +339,8 @@
       var kd = document.querySelector("div[data-det='" + OPEN_DET + "']");
       if (kd && kd.parentNode) { keepDet = kd; kd.parentNode.removeChild(kd); }
     }
-    renderStats();
+    if (SHEET.open && SHEET.kind === 'entrants') { paintEntrants(); }
+    if (SHEET.open || HOLD.on) { HOLD.dirty = 1; } else { renderStats(); }
     var lu = $('lastup'); if (lu) { lu.textContent = d.now ? ('آخر تحديث ' + t(d.now)) : ''; }
     if (!fromCache) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, now: d.now || Math.floor(Date.now() / 1000), quizId: QUIZ, quizTitle: d.quizTitle || '' })); } catch (e) { }
@@ -616,8 +632,9 @@
       h += saHint('اسمح بمحاولة بيشتغل على المحاولة الموقوفة بس.');
     } else {
       h += saRow(saBtn('استكمال', '', 'resume', a, dis));
-      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a) + saBtn(armDel ? 'متأكد؟' : 'فتح/احذف', armDel ? 'danger' : 'ghost', 'unlock', a, armDel ? ' data-armed="1"' : ''));
-      h += saHint('استكمال بيفتح له وقت يكمّل فيه من نفس السؤال — الطالب يدخل بنفس الاسم.');
+      h += saRow(saBtn('الأخطاء', 'sec', 'wrongs', a) + saBtn(armDel ? 'متأكد؟' : 'حذف المحاولة', armDel ? 'danger' : 'sec', 'unlock', a, armDel ? ' data-armed="1"' : ''));
+      h += saHint('استكمال بيرجّع نفس الطالب لنفس المحاولة على نفس الموبايل — إجاباته اللي كتبها بتفضل زي ما هي، ويكمّل من نفس السؤال بالوقت الباقي.');
+      h += saHint('حذف المحاولة بيمسحها نهائيًا — بعدها الطالب يبدأ من الأول.');
     }
     if (armStop) { h += saHint('دوس «متأكد؟» تاني عشان توقف المحاولة.'); }
     else if (armDel) { h += saHint('دوس «متأكد؟» تاني عشان تحذف المحاولة نهائيًا.'); }
@@ -695,7 +712,7 @@
       var st = stateOf(r);
       var lb = LBL[r.status] || (st === 'submitted' ? LBL.submitted : (st === 'active' ? LBL.active : ['خرج', 'warn']));
       var end = st === 'submitted' ? ('<div class="end"><b>' + esc(r.score) + '<small>/' + esc(r.total) + '</small></b><span>' + hm(r.at || r.end) + '</span></div>') : '';
-      return '<button class="scard" data-a="' + esc(r.attempt) + '" data-act="det" type="button">' +
+      var card = '<button class="scard" data-a="' + esc(r.attempt) + '" data-act="det" type="button">' +
         '<div class="ava ' + (st === 'submitted' ? 'ok' : '') + '">' + esc(initials(r.name)) + '</div>' +
         '<div class="mid"><div class="nm"><b>' + esc(String(r.name || '').trim() || 'بدون اسم') + '</b>' +
         '<span class="chip ' + lb[1] + '">' + lb[0] + '</span>' +
@@ -704,7 +721,104 @@
         (Number(r.essayN) > (Number(r.essayMarked) || 0) ? '<span class="chip brand">مقالي</span>' : '') + '</div>' +
         '<div class="mt">' + esc(String(r.group || '—') + (progTxt(r) ? (' · ' + progTxt(r)) : '')) + '</div>' +
         ((st !== 'submitted' && (r.devId || r.dev || r.devIp)) ? ('<div class="dev">' + (r.devId ? '<span dir="ltr">' + esc(r.devId) + '</span>' : '') + (r.dev ? '<span dir="ltr">' + esc(r.dev) + '</span>' : '') + (r.devIp ? '<span dir="ltr">' + esc(r.devIp) + '</span>' : '') + '</div>') : '') + '</div>' + end + '</button>';
+      /* swipe reveals the three actions; it never acts on the swipe itself. */
+      var acts = '<button class="swbtn ok" data-sw="resume" data-a="' + esc(r.attempt) + '" type="button">استكمال</button>' +
+        '<button class="swbtn danger" data-sw="unlock" data-a="' + esc(r.attempt) + '" type="button">حذف المحاولة</button>' +
+        '<button class="swbtn ghost" data-sw="allow" data-a="' + esc(r.attempt) + '" type="button">فتح له من جديد</button>';
+      return '<div class="swrow" data-a="' + esc(r.attempt) + '">' +
+        '<div class="swacts l">' + acts + '</div>' +
+        '<div class="swacts r">' + acts + '</div>' +
+        '<div class="swbody">' + card + '</div></div>';
     }).join('');
+    swWire();
+  }
+
+  /* ---------- swipe to reveal the three actions ---------- */
+  var SW = { armed: '', armT: null };
+  function swWire() {
+    var box = $('studentsList');
+    if (!box || box.__sw) { return; }
+    box.__sw = 1;
+    var cur = null;
+    function bodyOf(row) { return row ? row.querySelector('.swbody') : null; }
+    function shut(row) {
+      var b = bodyOf(row);
+      if (b) { b.style.transform = ''; }
+      if (row) { row.classList.remove('open'); row.removeAttribute('data-dir'); }
+    }
+    function shutAll(keep) {
+      Array.prototype.forEach.call(box.querySelectorAll('.swrow.open'), function (r) { if (r !== keep) { shut(r); } });
+    }
+    box.addEventListener('pointerdown', function (e) {
+      var row = e.target.closest ? e.target.closest('.swrow') : null;
+      if (!row) { return; }
+      if (e.target.closest('.swacts')) { return; }
+      cur = { row: row, x0: e.clientX, y0: e.clientY, lock: 0, wasOpen: row.classList.contains('open'), dx: 0 };
+    }, { passive: true });
+    box.addEventListener('pointermove', function (e) {
+      if (!cur) { return; }
+      var dx = e.clientX - cur.x0, dy = e.clientY - cur.y0;
+      if (!cur.lock) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { return; }
+        if (Math.abs(dx) <= Math.abs(dy)) { cur = null; return; }
+        cur.lock = 1;
+        shutAll(cur.row);
+      }
+      var v = Math.max(-160, Math.min(160, dx));
+      cur.dx = v;
+      var b = bodyOf(cur.row);
+      if (b) { b.style.transform = 'translateX(' + v + 'px)'; }
+      cur.row.setAttribute('data-dir', v < 0 ? 'l' : 'r');
+    }, { passive: true });
+    function end() {
+      if (!cur) { return; }
+      var row = cur.row, v = cur.dx;
+      if (cur.lock && Math.abs(v) >= 46) { row.classList.add('open'); } else { shut(row); }
+      cur = null;
+    }
+    box.addEventListener('pointerup', end, { passive: true });
+    box.addEventListener('pointercancel', end, { passive: true });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.swbtn') : null;
+      if (!b) { return; }
+      e.preventDefault(); e.stopPropagation();
+      swAct(b.getAttribute('data-a'), b.getAttribute('data-sw'), b);
+    }, true);
+  }
+  function swLabel(a, txt, armed) {
+    var box = $('studentsList');
+    if (!box) { return; }
+    Array.prototype.forEach.call(box.querySelectorAll('.swbtn[data-sw="unlock"][data-a="' + a + '"]'), function (b) {
+      b.textContent = txt;
+      if (armed) { b.setAttribute('data-armed', '1'); } else { b.removeAttribute('data-armed'); }
+    });
+  }
+  function swAct(a, act, btn) {
+    if (!a || !act) { return; }
+    if (act === 'unlock') {
+      if (SW.armed !== a) {
+        SW.armed = a;
+        clearTimeout(SW.armT);
+        swLabel(a, 'متأكد؟', 1);
+        SW.armT = setTimeout(function () { SW.armed = ''; swLabel(a, 'حذف المحاولة', 0); }, 8000);
+        return;
+      }
+      SW.armed = ''; clearTimeout(SW.armT);
+    }
+    var call = act === 'resume' ? 'adminResume' : (act === 'allow' ? 'adminAllow' : 'adminUnlock');
+    if (btn) { btn.disabled = true; }
+    api(call, { attempt: a }).then(function (j) {
+      if (btn) { btn.disabled = false; }
+      if (j && j.ok === false) {
+        var e2 = String((j && j.error) || '');
+        alert(SA_ERR[e2] || ('مش قادر: ' + (e2 || 'حاول تاني')));
+        return;
+      }
+      DET[a] = null; V = 0;
+      if (act === 'resume') { banner([{ name: (ROWS.filter(function (r) { return r.attempt === a; })[0] || {}).name || '' }]); }
+      tick(true);
+      setTimeout(renderStudents, 400);
+    }).catch(function () { if (btn) { btn.disabled = false; } alert('مشكلة في الاتصال.'); });
   }
 
   /* ---------- quizzes ---------- */
@@ -899,6 +1013,44 @@
       h += '</div>';
     }
     box.innerHTML = h + '</div>';
+  }
+  /* every attempt on the quiz on screen, whatever state it is in: open, closed,
+     or just created. same rows the board reads, so there is one source of truth. */
+  function entrantsData() {
+    var RQ = rowsForQuiz();
+    var all = RQ.rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; });
+    var sub = 0;
+    for (var i = 0; i < all.length; i++) { if (all[i].status === 'submitted') { sub++; } }
+    return { all: all, sub: sub, scoped: RQ.scoped, legacy: RQ.legacy };
+  }
+  function entrantsTxt(d) {
+    var s = d.all.length + ' محاولة · ' + d.sub + ' سلّموا · ' + (d.all.length - d.sub) + ' لسه';
+    if (!d.scoped) { s += ' · مش قادر أفصل محاولات الكويز ده'; }
+    else if (d.legacy) { s += ' · منها ' + d.legacy + ' محاولة قديمة مش متسجلة بكويز'; }
+    return s;
+  }
+  function paintEntrants() {
+    var list = $('enList');
+    if (!list) { return; }
+    var d = entrantsData();
+    var h = d.all.length
+      ? ('<div class="list">' + d.all.map(rowHtml).join('') + '</div>')
+      : ('<div class="empty"><div class="eic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M8 3.5h8"/><path d="M8.5 12h7"/></svg></div>' +
+        '<b>محدش دخل الكويز ده لسه</b><span>أول ما طالب يدخل هيتسجل هنا — والكويز مفتوح أو مقفول، نفس القايمة.</span></div>');
+    var meta = $('enMeta');
+    if (meta) { meta.textContent = entrantsTxt(d); }
+    if (list.getAttribute('data-sig') === h) { return; }
+    list.setAttribute('data-sig', h);
+    list.innerHTML = h;
+  }
+  function openEntrantsSheet() {
+    var q = qById(QUIZ), m = META[QUIZ] || {};
+    var title = (m.title || (q && q.title) || '').trim();
+    var d = entrantsData();
+    sheetOpen('<h3>' + esc(title || 'الكويز') + '</h3>' +
+      '<div class="meta" id="enMeta">' + esc(entrantsTxt(d)) + '</div>' +
+      '<div id="enList"></div>', 'entrants');
+    paintEntrants();
   }
   function openQuestionsSheet(id) {
     var q = qById(id);
@@ -1527,11 +1679,30 @@
   }
 
   /* ---------- sheet plumbing ---------- */
-  function sheetOpen(html) {
+  /* the sheet and the board must not be rebuilt under the finger: while a sheet is open,
+     or while the page is being scrolled, the poll only stores the data and the markup is
+     painted once the finger stops. */
+  var SHEET = { open: 0, kind: '' };
+  var HOLD = { on: 0, dirty: 0, t: null };
+  function holdPaint() {
+    HOLD.on = 1;
+    clearTimeout(HOLD.t);
+    HOLD.t = setTimeout(function () {
+      HOLD.on = 0;
+      if (HOLD.dirty && !SHEET.open) { HOLD.dirty = 0; renderStats(); }
+    }, 320);
+  }
+  document.addEventListener('scroll', holdPaint, true);
+  document.addEventListener('touchmove', holdPaint, { passive: true });
+  document.addEventListener('wheel', holdPaint, { passive: true });
+
+  function sheetOpen(html, kind) {
     var sh = $('sheet'), sc = $('scrim');
     if (!sh || !sc) { return; }
     sh.innerHTML = '<div class="grab"></div><button class="close" id="sheetX" type="button" aria-label="اقفل">×</button>' + html;
     sh.hidden = false; sc.hidden = false;
+    SHEET.open = 1;
+    SHEET.kind = kind || '';
     sc.onclick = closeSheet;
     if ($('sheetX')) { $('sheetX').onclick = closeSheet; }
   }
@@ -1539,6 +1710,9 @@
     var sh = $('sheet'), sc = $('scrim');
     if (sh) { sh.hidden = true; sh.innerHTML = ''; }
     if (sc) { sc.hidden = true; }
+    SHEET.open = 0;
+    SHEET.kind = '';
+    if (HOLD.dirty) { HOLD.dirty = 0; renderStats(); }
   }
 
   /* ---------- site background (his pick, saved server-side) ---------- */
@@ -1641,7 +1815,6 @@
     });
     fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { applyBg(j.bg); } }).catch(function () { });
   })();
-
   /* ---------- push notifications (panel only) ---------- */
   /* one visible control until the phone is allowed, gone once it is. built here so the
      panel needs no extra stylesheet and no extra markup. */
