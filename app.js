@@ -9,6 +9,118 @@
   var TRIAL = '';
   try { var mT = String(location.search || '').match(/[?&]trial=([A-Za-z0-9]+)/); if (mT) { TRIAL = mT[1]; } } catch (eT) {}
 
+  /* ---------- interface language: every label is translated, quiz content never is ---------- */
+  var T = {
+    ar: {
+      questionOf: 'السؤال {q} من {n}',
+      left0: 'لا أسئلة متبقية', left1: 'المتبقي سؤال واحد', left2: 'المتبقي سؤالان', leftN: 'المتبقي {n} أسئلة',
+      hint: 'اختر إجابة واحدة صحيحة',
+      next: 'التالي', review: 'مراجعة', prev: 'السابق', submit: 'تسليم',
+      saved: 'تم الحفظ تلقائياً', saving: 'جارٍ الحفظ…',
+      confirmTitle: 'تسليم الاختبار؟',
+      confirmBody: 'لا يمكن التعديل بعد التسليم، وسيُغلق الاختبار نهائياً.',
+      confirmYes: 'تسليم نهائي', confirmNo: 'رجوع',
+      reviewTitle: 'مراجعة الأسئلة', answered: 'تمت الإجابة', unanswered: 'لم تُجب',
+      submittedPill: 'تم التسليم', resTitle: 'أحسنت', resTitleLow: 'تحتاج مراجعة',
+      resBody: 'أُرسلت إجاباتك، وستظهر الدرجة النهائية للمشرف.',
+      reviewWrong: 'راجع الإجابات الخاطئة', backToQuiz: 'رجوع إلى الاختبار',
+      yourAnswer: 'إجابتك', correctAnswer: 'الإجابة الصحيحة', explanation: 'الشرح:',
+      noQuizTitle: 'لا يوجد كويز مفتوح الآن',
+      noQuizBody: 'انتظر إعلان المحاضر عن موعد فتح الكويز، وستظهر الأسئلة هنا بمجرد فتحه.',
+      noQuizNote: 'لا حاجة لأي إجراء منك الآن.', reload: 'إعادة التحميل',
+      pickLbl: 'اختار الكويز:', nameLbl: 'اسمك', namePh: 'اكتب اسمك الثلاثي هنا',
+      groupLbl: 'اختار مجموعتك:', g1: 'مجموعة 1', g2: 'مجموعة 2', g0: 'مش عارف مجموعتي',
+      start: 'ابدأ الكويز', starting: 'جاري التحضير...', joining: 'جاري الدخول...', noOpen: 'مفيش كويز مفتوح دلوقتي',
+      errName: 'اكتب اسمك الأول', errGroup: 'اختار مجموعتك الأول', errNet: 'مشكلة في الاتصال، حاول تاني',
+      rt1: 'الأسئلة والوقت', rp1: 'الكويز {n} سؤال اختيار من متعدد، والوقت {m} دقائق من لحظة البداية.',
+      rt2: 'أسئلة عشوائية', rp2: 'الأسئلة مختلفة من طالب لطالب، وكلها من الكتاب.',
+      rt3: 'تنبيه مهم', rp3: 'لو خرجت من صفحة الكويز لأي سبب — فتحت تطبيق تاني، قفلت الصفحة، أو نزلت من الشاشة — الكويز هيتقفل نهائي ومش هتعرف تدخل تاني.',
+      rt4: 'التسليم نهائي', rp4: 'زرار "تسليم الكويز" بيسلّم إجاباتك فورًا وبيقفل الكويز نهائي — مفيش مراجعة ولا تعديل بعد الضغط.',
+      essayPh: 'اكتب إجابتك هنا', submitN: 'تسليم ({n} بدون إجابة)',
+      savingScore: 'جاري تسجيل النتيجة...',
+      weakConn: 'الاتصال ضعيف — بنعيد تسجيل النتيجة ({n})...',
+      essayPending: 'في {n} سؤال مقالي مستني تصحيح، ودرجتك النهائية تظهر بعد كده.',
+      snd: 'اضغط لتشغيل الصوت', play: 'تشغيل الفيديو',
+      wrongsTitle: 'مراجعة الغلط',
+      wrongsSub: 'دي الأسئلة اللي جاوبت عليها غلط — للمراجعة بس، التسليم خلاص اتسجّل ومفيش تعديل.',
+      cheer: 'متزعلش من الغلط، يا بطل. إنك تعرف غلطك دي أول خطوة إنك تتعلمه صح. راجع الأسئلة دي كويس وافهم غلطت في إيه، والمرة الجاية هتكون أحسن بإذن الله. بالتوفيق!',
+      noWrongs: 'ما شاء الله، مفيش ولا إجابة غلط',
+      noteLbl: 'عندك سؤال أو ملاحظة؟ اكتبها هنا وهتوصل لـ م. أحمد حسام',
+      notePh: 'اكتب رسالتك هنا (حد أقصى 500 حرف)',
+      noteBtn: 'إرسال الرسالة', noteSending: 'جاري الإرسال...', noteSent: 'تم إرسال رسالتك بنجاح.',
+      noteSentBtn: 'تم الإرسال', noteErr: 'حصلت مشكلة في الإرسال، حاول مرة تانية.', noteEmpty: 'اكتب رسالتك أولًا.',
+      back: 'رجوع',
+      lkTitle: 'اتقفل الكويز', lkWhy: 'خرجت من صفحة الكويز، والمحاولة اتقفلت نهائيًا.', lkHelp: 'لو في مشكلة حقيقية، كلم م. أحمد.',
+      doneSign: 'بالتوفيق يا بطل — م. أحمد حسام',
+      deptShort: 'قسم نظم المعلومات',
+      foot: 'قسم نظم المعلومات © م. أحمد حسام',
+      trialNote: 'دي تجربة — مفيش حاجة بتتسجل ومفيش درجة بتتحفظ.', trialOff: 'التجربة مش متاحة دلوقتي.', trialName: 'تجربة',
+      aiWarn: 'تنبيه: استخدام الذكاء الاصطناعي أو أي أداة آلية لحل الكويز ممنوع، وتم تسجيل ملاحظة للمعيد.', ok: 'تمام',
+      myResult: 'نتيجتي', myResHint: 'اكتب اسمك زي ما كتبته وقت الكويز. النتيجة تظهر بس على الموبايل اللي عملت بيه الكويز.',
+      myResNamePh: 'الاسم الثلاثي', myResQuizLbl: 'اختار الكويز', myResQuizCur: 'الكويز الحالي',
+      myResGo: 'اعرض نتيجتي', myResErr: 'مش قادر أجيب النتيجة دلوقتي.', myResWrong: 'الأسئلة اللي غلطت فيها:',
+      myResQ: 'سؤال {n}', myResChose: 'اخترت: ', myResRight: 'الصح: ', myResAllRight: 'كل الأسئلة صح.',
+      myResNoAns: 'لم يجب', myResNet: 'مشكلة في الاتصال، جرّب تاني.', myResNameErr: 'اكتب اسمك الأول.'
+    },
+    en: {
+      questionOf: 'Question {q} of {n}',
+      left0: 'No questions left', left1: '1 question left', left2: '2 questions left', leftN: '{n} questions left',
+      hint: 'Choose one correct answer',
+      next: 'Next', review: 'Review', prev: 'Previous', submit: 'Submit',
+      saved: 'Saved automatically', saving: 'Saving…',
+      confirmTitle: 'Submit the quiz?',
+      confirmBody: 'Answers cannot be changed after submitting, and the quiz closes for good.',
+      confirmYes: 'Submit final', confirmNo: 'Back',
+      reviewTitle: 'Review questions', answered: 'Answered', unanswered: 'Not answered',
+      submittedPill: 'Submitted', resTitle: 'Well done', resTitleLow: 'Needs review',
+      resBody: 'Your answers were sent; the final score appears to the supervisor.',
+      reviewWrong: 'Review wrong answers', backToQuiz: 'Back to the quiz',
+      yourAnswer: 'Your answer', correctAnswer: 'Correct answer', explanation: 'Explanation:',
+      noQuizTitle: 'No quiz is open right now',
+      noQuizBody: 'Wait for the lecturer\'s announcement of when the quiz opens. The questions appear here as soon as it does.',
+      noQuizNote: 'Nothing is needed from you right now.', reload: 'Reload',
+      pickLbl: 'Choose the quiz:', nameLbl: 'Your name', namePh: 'Type your full name',
+      groupLbl: 'Choose your group:', g1: 'Group 1', g2: 'Group 2', g0: 'I don\'t know my group',
+      start: 'Start the quiz', starting: 'Preparing…', joining: 'Joining…', noOpen: 'No quiz open right now',
+      errName: 'Type your name first', errGroup: 'Choose your group first', errNet: 'Connection problem, try again',
+      rt1: 'Questions and time', rp1: 'The quiz has {n} multiple-choice questions and lasts {m} minutes from the moment you start.',
+      rt2: 'Random questions', rp2: 'Questions differ from student to student, and all come from the book.',
+      rt3: 'Important', rp3: 'If you leave the quiz page for any reason — opened another app, closed the page, or swiped away — the quiz closes for good and you cannot get back in.',
+      rt4: 'Submission is final', rp4: 'The submit button sends your answers immediately and closes the quiz for good — no review and no edits after you press it.',
+      essayPh: 'Write your answer here', submitN: 'Submit ({n} unanswered)',
+      savingScore: 'Saving your result…',
+      weakConn: 'Weak connection — retrying ({n})…',
+      essayPending: '{n} written question(s) still need marking; your final score appears after that.',
+      snd: 'Tap to play sound', play: 'Play video',
+      wrongsTitle: 'Review your mistakes',
+      wrongsSub: 'These are the questions you got wrong — for review only. Your submission is already recorded and cannot be changed.',
+      cheer: 'Do not be hard on yourself. Seeing your mistake is the first step to learning it properly. Read these questions again, understand where you slipped, and next time will be better. Good luck!',
+      noWrongs: 'No wrong answers at all',
+      noteLbl: 'Have a question or a note? Write it here and it reaches Eng. Ahmed Hossam',
+      notePh: 'Write your message here (500 characters max)',
+      noteBtn: 'Send the message', noteSending: 'Sending…', noteSent: 'Your message was sent.',
+      noteSentBtn: 'Sent', noteErr: 'Sending failed, try again.', noteEmpty: 'Write your message first.',
+      back: 'Back',
+      lkTitle: 'The quiz is closed', lkWhy: 'You left the quiz page, and the attempt was closed for good.', lkHelp: 'If there is a real problem, contact Eng. Ahmed.',
+      doneSign: 'Good luck — Eng. Ahmed Hossam',
+      deptShort: 'Information Systems Dept.',
+      foot: 'Information Systems Dept. © Eng. Ahmed Hossam',
+      trialNote: 'This is a trial — nothing is recorded and no score is saved.', trialOff: 'The trial is not available right now.', trialName: 'Trial',
+      aiWarn: 'Warning: using AI or any automated tool to solve the quiz is not allowed, and a note was recorded for the supervisor.', ok: 'OK',
+      myResult: 'My result', myResHint: 'Type your name as you wrote it in the quiz. The result only appears on the phone you used for the quiz.',
+      myResNamePh: 'Full name', myResQuizLbl: 'Choose the quiz', myResQuizCur: 'Current quiz',
+      myResGo: 'Show my result', myResErr: 'Cannot fetch your result right now.', myResWrong: 'Questions you got wrong:',
+      myResQ: 'Question {n}', myResChose: 'You chose: ', myResRight: 'Correct: ', myResAllRight: 'All questions correct.',
+      myResNoAns: 'Not answered', myResNet: 'Connection problem, try again.', myResNameErr: 'Type your name first.'
+    }
+  };
+  var LANG = 'ar';
+  try { if (localStorage.getItem('qz_lang') === 'en') { LANG = 'en'; } } catch (eL) {}
+  function t(k) { var d = T[LANG] || T.ar; return (d[k] != null) ? d[k] : (T.ar[k] != null ? T.ar[k] : k); }
+  function tf(k, o) { var s = t(k); for (var p in o) { s = s.split('{' + p + '}').join(o[p]); } return s; }
+  function leftLabel(n) { return n <= 0 ? t('left0') : (n === 1 ? t('left1') : (n === 2 && LANG === 'ar' ? t('left2') : tf('leftN', { n: n }))); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
   /* ---------- transport ---------- */
   function api(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
@@ -62,10 +174,51 @@
     }
   } catch (e1) {}
 
-  /* ---------- code formatting (Django tags -> <code>) ---------- */
-  function fmtCode(t) {
-    if (typeof t !== 'string') t = String(t);
-    return t.replace(/(\{%.*?%\}|\{\{.*?\}\}|<\/?[a-zA-Z][^>]*>|\b(?:upper|lower|capfirst|title|truncatewords|truncatechars|slice|cut|add|wordcount|length_is|length|filesizeformat|divisibleby|get_digit|phone2numeric|timesince|first|last|humanize|intcomma|naturalday|if|elif|else|for|endfor|endif|item|items_list|name|views|Condition|settings|py|load)\b)/g, '<code>$1</code>');
+  /* ---------- code formatting (Django tags -> <code>), applied to escaped text only ---------- */
+  function fmtCode(t2) {
+    var s = esc(t2);
+    return s.replace(/(\{%.*?%\}|\{\{.*?\}\}|\b(?:upper|lower|capfirst|title|truncatewords|truncatechars|slice|cut|add|wordcount|length_is|length|filesizeformat|divisibleby|get_digit|phone2numeric|timesince|first|last|humanize|intcomma|naturalday|if|elif|else|for|endfor|endif|item|items_list|name|views|Condition|settings|py|load)\b)/g, '<code>$1</code>');
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- static text for the current language ---------- */
+  function paintStatic() {
+    var m = S.meta || {};
+    var set = function (id, v) { var e = $(id); if (e) { e.textContent = v; } };
+    set('rt1', t('rt1')); set('rp1', tf('rp1', { n: m.count || 0, m: m.minutes || 0 }));
+    set('rt2', t('rt2')); set('rp2', t('rp2'));
+    set('rt3', t('rt3')); set('rp3', t('rp3'));
+    set('rt4', t('rt4')); set('rp4', t('rp4'));
+    set('pickLbl', t('pickLbl')); set('nameLbl', t('nameLbl')); set('groupLbl', t('groupLbl'));
+    set('g1', t('g1')); set('g2', t('g2')); set('g0', t('g0'));
+    set('soonTitle', t('noQuizTitle')); set('soonBody', t('noQuizBody')); set('soonNote', t('noQuizNote'));
+    set('reload', t('reload'));
+    set('lkTitle', t('lkTitle')); set('lkHelp', t('lkHelp'));
+    set('donePill', t('submittedPill')); set('doneSign', t('doneSign'));
+    set('wrTitle', t('wrongsTitle')); set('wrSub', t('wrongsSub')); set('wrCheer', t('cheer'));
+    set('noteLbl', t('noteLbl')); set('noteBtn', t('noteBtn'));
+    set('backBtn', t('back')); set('foot', t('foot'));
+    set('sndBtn', t('snd')); set('playBtn', t('play'));
+    set('hintTxt', t('hint')); set('reviewBtn', t('review')); set('prevBtn', t('prev')); set('nextBtn', t('next'));
+    set('saveTxt', t('saved'));
+    var nIn = $('name'); if (nIn) { nIn.placeholder = t('namePh'); }
+    var nt = $('noteTxt'); if (nt) { nt.placeholder = t('notePh'); }
+    var sb = $('startBtn');
+    if (sb && !S.busy) { sb.textContent = t('start'); }
+    if ($('wrongsBtn')) { $('wrongsBtn').textContent = t('reviewWrong'); }
+    if (S.doneShown) { set('doneTitle', S.doneOk ? t('resTitle') : t('resTitleLow')); set('doneBody', t('resBody')); }
+  }
+
+  function applyLang(l) {
+    LANG = (l === 'en') ? 'en' : 'ar';
+    try { localStorage.setItem('qz_lang', LANG); } catch (e) {}
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = (LANG === 'ar') ? 'rtl' : 'ltr';
+    Array.prototype.forEach.call(document.querySelectorAll('.lng span'), function (s) { s.classList.toggle('on', s.dataset.lang === LANG); });
+    paintStatic();
+    if (S.attempt && !S.over) { render(); }
+    if (S.doneShown && S.attempt) { setScore(S.lastScore, S.lastTotal); }
+    if ($('s-wrongs') && $('s-wrongs').style.display !== 'none' && S.wrongsCache) { renderWrongs(S.wrongsCache); }
   }
 
   /* ---------- meta (quiz title / counts) ---------- */
@@ -74,24 +227,27 @@
     api('meta', { quiz: S_quiz }).then(function (m) {
       if (!m || !m.ok) return;
       S.meta = m;
-      if (m.title) { $('metaTitle').textContent = m.title; document.title = m.title + ' — م. أحمد حسام'; }
-      if (m.sub) $('metaSub').textContent = m.sub;
-      if (m.count) $('metaCount').textContent = m.count;
-      if (m.minutes) { $('metaMin').textContent = m.minutes; $('timer').textContent = pad(m.minutes) + ':00'; }
+      if (m.title) { $('metaTitle').textContent = m.title; document.title = m.title + (LANG === 'en' ? ' — Eng. Ahmed Hossam' : ' — م. أحمد حسام'); }
+      if (m.sub) { $('metaSub').textContent = m.sub; }
+      paintStatic();
+      if (m.minutes) { $('clockv').textContent = pad(m.minutes) + ':00'; }
     }).catch(function () {});
   }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function showTimer(on) { var e = $('tm'); if (e) { e.style.display = on ? 'flex' : 'none'; } }
 
   function paintState(hasOpen) {
-    var s = $('s-start'), k = $('s-soon'), w = document.querySelector('.wrap');
+    var s = $('s-start'), k = $('s-soon');
     if (hasOpen) {
       if (k) { k.style.display = 'none'; }
       if (s) { s.style.display = ''; }
-      if (w) { w.style.justifyContent = ''; }
+      if ($('metaSub')) { $('metaSub').style.display = ''; }
     } else {
       if (s) { s.style.display = 'none'; }
       if (k) { k.style.display = 'block'; }
-      if (w) { w.style.justifyContent = 'center'; }
+      if ($('metaTitle')) { $('metaTitle').textContent = t('deptShort'); }
+      if ($('metaSub')) { $('metaSub').style.display = 'none'; }
+      document.title = t('deptShort');
     }
   }
   function saveState(open) {
@@ -107,12 +263,12 @@
     if (!url) { return api('quizList'); }
     return fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) { throw new Error('state ' + r.status); } return r.text(); })
-      .then(function (t) {
-        var i = t.indexOf('setResponse(');
-        var st = t.indexOf('{', i > -1 ? i : 0);
-        var en = t.lastIndexOf('}');
+      .then(function (t2) {
+        var i = t2.indexOf('setResponse(');
+        var st = t2.indexOf('{', i > -1 ? i : 0);
+        var en = t2.lastIndexOf('}');
         if (i < 0 || st < 0 || en < 0) { throw new Error('state parse'); }
-        var obj = JSON.parse(t.slice(st, en + 1));
+        var obj = JSON.parse(t2.slice(st, en + 1));
         var cell = obj && obj.table && obj.table.rows && obj.table.rows[0] && obj.table.rows[0].c && obj.table.rows[0].c[0];
         var raw = cell ? cell.v : null;
         if (typeof raw !== 'string') { throw new Error('state empty'); }
@@ -135,12 +291,12 @@
       if (!open.length) {
         S_quiz = '';
         if (box) { box.style.display = 'none'; }
-        if (btn) { btn.disabled = true; btn.textContent = '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a'; }
+        if (btn) { btn.disabled = true; btn.textContent = t('noOpen'); }
         paintState(false);
         return;
       }
       paintState(true);
-      if (btn) { btn.disabled = false; if (btn.textContent === '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a') { btn.textContent = '\u0627\u0628\u062f\u0623 \u0627\u0644\u0643\u0648\u064a\u0632'; } }
+      if (btn) { btn.disabled = false; if (btn.textContent === t('noOpen')) { btn.textContent = t('start'); } }
       if (open.length === 1) {
         if (box) { box.style.display = 'none'; }
         if (open[0].title && $('metaTitle')) { $('metaTitle').textContent = open[0].title; }
@@ -150,7 +306,7 @@
       if (box && sel) {
         box.style.display = '';
         var html = '';
-        for (var j = 0; j < open.length; j++) { html += '<option value="' + open[j].id + '">' + open[j].title + '</option>'; }
+        for (var j = 0; j < open.length; j++) { html += '<option value="' + esc(open[j].id) + '">' + esc(open[j].title) + '</option>'; }
         if (sel.innerHTML !== html) {
           sel.innerHTML = html;
           sel.value = open[0].id;
@@ -161,7 +317,6 @@
       }
     }).catch(function () {}).then(function () { S.pickBusy = false; });
   }
-
 
   /* ---------- start ---------- */
   var S_group = '';
@@ -178,44 +333,50 @@
     api('start', { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz }).then(function (d) {
       if (!d || !d.ok) {
         if (d && d.busy && tries < 60) {
-          $('startBtn').textContent = 'جاري الدخول...';
+          S.busy = true; $('startBtn').textContent = t('joining');
           setTimeout(function () { startGo(n, tries + 1); }, 700 + Math.random() * 1600);
           return;
         }
-        err((d && d.error) || 'مشكلة في الاتصال، حاول تاني');
+        err((d && d.error) || t('errNet'));
+        S.busy = false;
         $('startBtn').disabled = false;
-        $('startBtn').textContent = 'ابدأ الكويز';
+        $('startBtn').textContent = t('start');
         return;
       }
       S.attempt = d.attempt; S.token = d.token; S.qs = d.questions;
       S.ans = (d.resumed && d.answers && d.answers.length === d.questions.length) ? d.answers.slice() : d.questions.map(function () { return -1; });
       S.cur = (d.resumed && typeof d.cur === 'number' && d.cur >= 0 && d.cur < S.qs.length) ? d.cur : 0;
-      S.progKey = '';
+      S.progKey = ''; S.pq = null; S.doneShown = false;
       S.deadline = d.deadline * 1000; S.offset = d.serverNow * 1000 - Date.now();
       $('stname').textContent = n;
+      $('stname').style.display = '';
+      $('metaSub').style.display = 'none';
       $('s-start').style.display = 'none';
-      $('s-quiz').style.display = 'flex';
-      $('topbar').style.display = 'flex';
+      $('s-quiz').style.display = 'block';
+      showTimer(true);
       render(); startTimers(); setTimeout(loadVideo, 1500);
+      window.scrollTo(0, 0);
     }).catch(function () {
       if (tries < 60) {
-        $('startBtn').textContent = 'جاري الدخول...';
+        S.busy = true; $('startBtn').textContent = t('joining');
         setTimeout(function () { startGo(n, tries + 1); }, 900 + Math.random() * 1800);
         return;
       }
-      err('مشكلة في الاتصال، حاول تاني');
+      err(t('errNet'));
+      S.busy = false;
       $('startBtn').disabled = false;
-      $('startBtn').textContent = 'ابدأ الكويز';
+      $('startBtn').textContent = t('start');
     });
   }
 
   $('startBtn').onclick = function () {
     var n = $('name').value.trim();
-    if (n.split(/\s+/).join(' ').length < 2) { err('اكتب اسمك الأول'); return; }
-    if (!S_group) { err('اختار مجموعتك الأول'); return; }
+    if (n.split(/\s+/).join(' ').length < 2) { err(t('errName')); return; }
+    if (!S_group) { err(t('errGroup')); return; }
     err('');
+    S.busy = true;
     $('startBtn').disabled = true;
-    $('startBtn').textContent = 'جاري التحضير...';
+    $('startBtn').textContent = t('starting');
     startGo(n, 0);
   };
 
@@ -225,40 +386,98 @@
     var un = 0;
     for (var i = 0; i < S.ans.length; i++) { if (blankAns(S.ans[i])) { un++; } }
     var b = $('submitBtn');
-    if (b) { b.textContent = un > 0 ? ('تسليم الكويز (' + un + ' بدون إجابة)') : 'تسليم الكويز'; }
+    if (b) { b.textContent = un > 0 ? tf('submitN', { n: un }) : t('submit'); }
+  }
+  function saveFlash(busy) {
+    var el = $('save'), tx = $('saveTxt');
+    if (!el || !tx) return;
+    if (busy) { el.classList.add('busy'); tx.textContent = t('saving'); }
+    else { el.classList.remove('busy'); tx.textContent = t('saved'); }
+  }
+  function setScore(s, tot) {
+    var e = $('score');
+    if (!e) return;
+    S.lastScore = s; S.lastTotal = tot;
+    if (s === null || typeof s === 'undefined') { e.textContent = ''; return; }
+    e.innerHTML = '<span dir="ltr">' + esc(s) + '<small>/' + esc(tot) + '</small></span>';
   }
 
   function render() {
-    var q = S.qs[S.cur];
-    $('qtext').innerHTML = (S.cur + 1) + '. ' + fmtCode(q.q);
+    var q = S.qs[S.cur], n = S.qs.length;
+    $('qtext').innerHTML = fmtCode(q.q);
     if (String(q.t) === 'essay') {
       var curTxt = (typeof S.ans[S.cur] === 'string') ? S.ans[S.cur] : '';
-      $('opts').innerHTML = "<textarea id='essayBox' class='essaybox' rows='6' placeholder='اكتب إجابتك هنا'>" + curTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea>';
-      var ta = $('essayBox');
-      if (ta) {
-        ta.oninput = function () { S.ans[S.cur] = ta.value; progSend(); updSubmitLabel(); };
-      }
+      $('opts').innerHTML = '';
+      var ta = document.createElement('textarea');
+      ta.id = 'essayBox'; ta.className = 'essaybox'; ta.rows = 6; ta.placeholder = t('essayPh');
+      ta.value = curTxt;
+      $('opts').appendChild(ta);
+      ta.oninput = function () { S.ans[S.cur] = ta.value; progSend(); updSubmitLabel(); saveFlash(true); setTimeout(function () { saveFlash(false); }, 900); };
     } else {
       var h = '';
-      q.o.forEach(function (o, i) {
-        h += "<button class='opt" + (S.ans[S.cur] === i ? ' sel' : '') + "' data-i='" + i + "'><span class='ol'>" + ['أ', 'ب', 'ج', 'د', 'هـ'][i] + '</span>' + fmtCode(o) + '</button>';
+      (q.o || []).forEach(function (o, i) {
+        h += "<button type='button' class='o" + (S.ans[S.cur] === i ? ' sel' : '') + "' data-i='" + i + "'>" +
+          "<span class='rad'></span><span class='x' dir='auto'>" + fmtCode(o) + '</span></button>';
       });
       $('opts').innerHTML = h;
       Array.prototype.forEach.call($('opts').children, function (b) {
-        b.onclick = function () { S.ans[S.cur] = Number(b.dataset.i); render(); };
+        b.onclick = function () {
+          S.ans[S.cur] = Number(b.dataset.i);
+          render();
+          saveFlash(true);
+          setTimeout(function () { saveFlash(false); }, 900);
+        };
       });
     }
-    $('progfill').style.width = ((S.cur + 1) / S.qs.length * 100) + '%';
-    $('prevBtn').style.visibility = S.cur === 0 ? 'hidden' : 'visible';
-    $('nextBtn').style.visibility = S.cur === S.qs.length - 1 ? 'hidden' : 'visible';
-    $('submitBtn').style.display = (S.cur === S.qs.length - 1) ? 'block' : 'none';
+    $('qbar').style.width = Math.round(((S.cur + 1) / n) * 100) + '%';
+    $('qcounter').textContent = tf('questionOf', { q: S.cur + 1, n: n });
+    $('qleft').textContent = leftLabel(n - S.cur - 1);
+    var last = S.cur === n - 1;
+    $('prevBtn').disabled = S.cur === 0;
+    $('nextBtn').style.display = last ? 'none' : '';
+    $('submitBtn').style.display = last ? '' : 'none';
     updSubmitLabel();
     if (S.pq !== S.cur) { S.pq = S.cur; progSend(); }
     if (window.__qzAfterRender) { try { window.__qzAfterRender(); } catch (eA) {} }
   }
 
-  $('prevBtn').onclick = function () { if (S.cur > 0) { S.cur--; render(); } };
-  $('nextBtn').onclick = function () { if (S.cur < S.qs.length - 1) { S.cur++; render(); } };
+  $('prevBtn').onclick = function () { if (S.cur > 0) { S.cur--; render(); window.scrollTo(0, 0); } };
+  $('nextBtn').onclick = function () { if (S.cur < S.qs.length - 1) { S.cur++; render(); window.scrollTo(0, 0); } };
+
+  /* ---------- bottom sheets ---------- */
+  function openSheet(html) {
+    $('sheet').innerHTML = html;
+    $('sheet').classList.add('on');
+    $('scrim').classList.add('on');
+  }
+  function closeSheet() {
+    $('sheet').classList.remove('on');
+    $('scrim').classList.remove('on');
+  }
+  $('scrim').onclick = closeSheet;
+
+  function openConfirm() {
+    openSheet('<h3>' + esc(t('confirmTitle')) + '</h3><p>' + esc(t('confirmBody')) + '</p>' +
+      '<div class="row"><button type="button" class="btn b-go" id="yes">' + esc(t('confirmYes')) + '</button>' +
+      '<button type="button" class="btn b-cancel" id="no">' + esc(t('confirmNo')) + '</button></div>');
+    $('no').onclick = closeSheet;
+    $('yes').onclick = function () { closeSheet(); doSubmit(false); };
+  }
+
+  function openReview() {
+    var items = S.qs.map(function (q, i) {
+      var done = !blankAns(S.ans[i]);
+      return '<button type="button" class="qi" data-i="' + i + '"><b>' + esc(tf('questionOf', { q: i + 1, n: S.qs.length })) + '</b>' +
+        '<span class="' + (done ? '' : 'no') + '">' + esc(done ? t('answered') : t('unanswered')) + '</span></button>';
+    }).join('');
+    openSheet('<h3>' + esc(t('reviewTitle')) + '</h3><div class="qlist">' + items + '</div>' +
+      '<div class="row"><button type="button" class="btn b-cancel" id="close">' + esc(t('confirmNo')) + '</button></div>');
+    $('close').onclick = closeSheet;
+    Array.prototype.forEach.call(document.querySelectorAll('.qi'), function (b) {
+      b.onclick = function () { S.cur = parseInt(b.dataset.i, 10); closeSheet(); render(); window.scrollTo(0, 0); };
+    });
+  }
+  $('reviewBtn').onclick = openReview;
 
   /* ---------- progress + heartbeat ---------- */
   function progSend() {
@@ -280,8 +499,8 @@
     S.tickT = setInterval(function () {
       var left = Math.max(0, S.deadline - (Date.now() + S.offset));
       var m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
-      $('timer').textContent = pad(m) + ':' + pad(s);
-      $('timer').className = 'timer' + (left < 60000 ? ' low' : '');
+      $('clockv').textContent = pad(m) + ':' + pad(s);
+      $('clock').className = 'clock' + (left < 60000 ? ' warn' : '');
       if (left <= 0) { doSubmit(true); }
     }, 500);
     S.hbT = setInterval(function () {
@@ -296,12 +515,14 @@
   function showLocked(why) {
     if ($('s-locked').style.display === 'block') return;
     stopAll();
+    showTimer(false);
     $('s-quiz').style.display = 'none';
     $('s-start').style.display = 'none';
+    $('s-soon').style.display = 'none';
     $('s-done').style.display = 'none';
-    $('topbar').style.display = 'none';
+    $('s-wrongs').style.display = 'none';
     $('s-locked').style.display = 'block';
-    $('lockwhy').textContent = why || 'خرجت من صفحة الكويز، والمحاولة اتقفلت نهائيًا.';
+    $('lockwhy').textContent = why || t('lkWhy');
   }
 
   function progStr() {
@@ -342,51 +563,42 @@
   window.addEventListener('pagehide', function () { if (!S.over && S.attempt) sendLock('أغلق صفحة الكويز'); });
 
   /* ---------- submit ---------- */
-  var armed = false;
-  $('submitBtn').onclick = function () {
-    if (!armed) {
-      armed = true;
-      $('submitBtn').textContent = 'متأكد؟ اضغط مرة تانية للتسليم';
-      setTimeout(function () { armed = false; render(); }, 4000);
-      return;
-    }
-    doSubmit(false);
-  };
+  $('submitBtn').onclick = function () { openConfirm(); };
+
+  function showDone() {
+    showTimer(false);
+    $('s-quiz').style.display = 'none';
+    $('s-done').style.display = 'block';
+    S.doneShown = true;
+    window.scrollTo(0, 0);
+  }
 
   function trialFinish() {
     stopAll();
-    $('s-quiz').style.display = 'none';
-    $('topbar').style.display = 'none';
-    $('wrongsBtn').style.display = 'none';
-    $('s-done').style.display = 'block';
     var sc = 0, tot = S.qs.length;
     for (var i = 0; i < tot; i++) {
       if (String(S.qs[i].t || 'mcq') === 'essay') { continue; }
       if (Number(S.ans[i]) === Number((S.key || [])[i])) { sc++; }
     }
-    $('score').textContent = sc + ' من ' + tot;
-    var esEl = document.getElementById('essayNote');
-    if (!esEl) {
-      esEl = document.createElement('p');
-      esEl.id = 'essayNote';
-      esEl.style.cssText = 'color:#dcbc73;margin-top:10px;line-height:1.9';
-      $('score').parentNode.insertBefore(esEl, $('score').nextSibling);
-    }
-    esEl.textContent = 'دي تجربة — مفيش حاجة اتسجلت ومفيش درجة اتحفظت.';
-    window.scrollTo(0, 0);
+    S.doneOk = (sc === tot);
+    setScore(sc, tot);
+    $('doneTitle').textContent = S.doneOk ? t('resTitle') : t('resTitleLow');
+    $('doneBody').textContent = t('trialNote');
+    $('wrongsBtn').style.display = 'none';
+    showDone();
   }
 
   function doSubmit(auto) {
     if (S.over) return;
     if (S.trial) { trialFinish(); return; }
     stopAll();
-    $('s-quiz').style.display = 'none';
-    $('topbar').style.display = 'none';
-    $('score').textContent = 'جاري تسجيل النتيجة...';
+    closeSheet();
+    $('score').textContent = '';
+    $('doneTitle').textContent = t('savingScore');
+    $('doneBody').textContent = '';
     $('wrongsBtn').style.display = 'none';
-    $('s-done').style.display = 'block';
+    showDone();
     playVid();
-    window.scrollTo(0, 0);
     try { localStorage.setItem('pendingSub', JSON.stringify({ attempt: S.attempt, token: S.token, ans: S.ans })); } catch (e) {}
     submitBg(0);
   }
@@ -398,13 +610,12 @@
       if (d && d.ok && d.status === 'submitted' && typeof d.score !== 'undefined') {
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         var tot = d.total || S.qs.length;
-        $('score').textContent = d.score + ' من ' + tot;
-        if (Number(d.essayPending) > 0) {
-          var esEl = document.getElementById('essayNote');
-          if (!esEl) { esEl = document.createElement('p'); esEl.id = 'essayNote'; esEl.style.cssText = 'color:#ffd166;margin-top:10px;line-height:1.9'; $('score').parentNode.insertBefore(esEl, $('score').nextSibling); }
-          esEl.textContent = 'في ' + d.essayPending + ' سؤال مقالي مستني تصحيح، ودرجتك النهائية تظهر بعد كده.';
-        }
-        if (d.score < tot) { $('wrongsBtn').style.display = 'inline-block'; prefetchWrongs(); }
+        setScore(d.score, tot);
+        S.doneOk = (d.score === tot);
+        $('doneTitle').textContent = S.doneOk ? t('resTitle') : t('resTitleLow');
+        $('doneBody').textContent = t('resBody');
+        if (Number(d.essayPending) > 0) { $('doneBody').textContent = tf('essayPending', { n: d.essayPending }); }
+        if (d.score < tot) { $('wrongsBtn').style.display = ''; prefetchWrongs(); }
       } else if (d && d.ok && d.status === 'locked') {
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         showLocked(d.why);
@@ -412,7 +623,7 @@
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         showLocked(d.why);
       } else {
-        try { $('score').textContent = 'الاتصال ضعيف — بنعيد تسجيل النتيجة (' + (n + 1) + ')...'; } catch (eV) {}
+        try { $('doneTitle').textContent = tf('weakConn', { n: n + 1 }); } catch (eV) {}
         retrySub(n);
       }
     }).catch(function () { retrySub(n); });
@@ -420,7 +631,7 @@
 
   function prefetchWrongs() {
     api('wrongs', { attempt: S.attempt, token: S.token }).then(function (d) {
-      if (d && d.ok) { S.wrongsCache = d.wrong; if (S.wrongsCache.length) $('wrongsBtn').style.display = 'inline-block'; }
+      if (d && d.ok) { S.wrongsCache = d.wrong; if (S.wrongsCache.length) $('wrongsBtn').style.display = ''; }
     }).catch(function () {});
   }
 
@@ -432,13 +643,14 @@
       try { localStorage.removeItem('pendingSub'); } catch (e) {}
       if (!d || typeof d.score === 'undefined') return;
       var tot = d.total || S.qs.length || 15;
-      $('score').textContent = d.score + ' من ' + tot;
-      if (d.score < tot) { $('wrongsBtn').style.display = 'inline-block'; try { prefetchWrongs(); } catch (eW) {} }
+      setScore(d.score, tot);
+      S.doneOk = (d.score === tot);
+      $('doneTitle').textContent = S.doneOk ? t('resTitle') : t('resTitleLow');
+      $('doneBody').textContent = t('resBody');
+      if (d.score < tot) { $('wrongsBtn').style.display = ''; try { prefetchWrongs(); } catch (eW) {} }
       $('s-start').style.display = 'none';
       $('s-quiz').style.display = 'none';
-      $('s-done').style.display = 'block';
-      $('topbar').style.display = 'none';
-      window.scrollTo(0, 0);
+      showDone();
     };
     (function trySend(n) {
       api('submit', { attempt: p.attempt, token: p.token, ans: p.ans }).then(function (d) {
@@ -452,12 +664,12 @@
   /* ---------- wrong answers + note ---------- */
   function renderWrongs(list) {
     var h = '';
-    if (!list.length) { h = "<p style='text-align:center;line-height:2.2;font-size:18px'>ما شاء الله، مفيش ولا إجابة غلط</p>"; }
+    if (!list.length) { h = '<p class="nowrong">' + esc(t('noWrongs')) + '</p>'; }
     list.forEach(function (w, i) {
-      h += "<div class='wcard'><div class='wq'>" + (i + 1) + '. ' + fmtCode(w.q) + '</div>' +
-        "<div class='wa bad'>إجابتك: " + fmtCode(w.yours) + '</div>' +
-        "<div class='wa good'>الإجابة الصحيحة: " + fmtCode(w.right) + '</div>' +
-        "<div class='wexp'><b>الشرح:</b> " + fmtCode(w.e || '') + '</div></div>';
+      h += '<div class="rc"><div class="qq" dir="auto">' + (i + 1) + '. ' + fmtCode(w.q) + '</div>' +
+        '<div class="line bad"><b>' + esc(t('yourAnswer')) + ':</b> ' + fmtCode(w.yours) + '</div>' +
+        '<div class="line good"><b>' + esc(t('correctAnswer')) + ':</b> ' + fmtCode(w.right) + '</div>' +
+        '<div class="exp" dir="auto"><b>' + esc(t('explanation')) + '</b> ' + fmtCode(w.e || '') + '</div></div>';
     });
     $('wrongsList').innerHTML = h;
     stopVid();
@@ -480,25 +692,25 @@
   };
 
   $('noteBtn').onclick = function () {
-    var t = $('noteTxt').value.trim();
-    if (!t) { $('noteMsg').style.color = '#e3a95b'; $('noteMsg').textContent = 'اكتب رسالتك أولًا.'; return; }
-    this.disabled = true; this.textContent = 'جاري الإرسال...';
+    var txt = $('noteTxt').value.trim();
+    if (!txt) { $('noteMsg').className = 'notemsg warn'; $('noteMsg').textContent = t('noteEmpty'); return; }
+    this.disabled = true; this.textContent = t('noteSending');
     var self = this;
-    api('note', { attempt: S.attempt, token: S.token, text: t }).then(function (d) {
+    api('note', { attempt: S.attempt, token: S.token, text: txt }).then(function (d) {
       if (d && d.ok) {
-        $('noteMsg').style.color = '#6cc3b3';
-        $('noteMsg').textContent = 'تم إرسال رسالتك بنجاح.';
+        $('noteMsg').className = 'notemsg ok';
+        $('noteMsg').textContent = t('noteSent');
         $('noteTxt').disabled = true;
-        self.textContent = 'تم الإرسال';
+        self.textContent = t('noteSentBtn');
       } else {
-        self.disabled = false; self.textContent = 'إرسال الرسالة';
-        $('noteMsg').style.color = '#e3a95b';
-        $('noteMsg').textContent = 'حصلت مشكلة في الإرسال، حاول مرة تانية.';
+        self.disabled = false; self.textContent = t('noteBtn');
+        $('noteMsg').className = 'notemsg warn';
+        $('noteMsg').textContent = t('noteErr');
       }
     }).catch(function () {
-      self.disabled = false; self.textContent = 'إرسال الرسالة';
-      $('noteMsg').style.color = '#e3a95b';
-      $('noteMsg').textContent = 'حصلت مشكلة في الإرسال، حاول مرة تانية.';
+      self.disabled = false; self.textContent = t('noteBtn');
+      $('noteMsg').className = 'notemsg warn';
+      $('noteMsg').textContent = t('noteErr');
     });
   };
 
@@ -533,8 +745,8 @@
       if (v.muted) return;
       v.muted = true;
       var p2 = v.play();
-      if (p2 && p2.catch) { p2.catch(function () { $('playBtn').style.display = 'inline-block'; }); }
-      $('sndBtn').style.display = 'inline-block';
+      if (p2 && p2.catch) { p2.catch(function () { $('playBtn').style.display = ''; }); }
+      $('sndBtn').style.display = '';
     }
     var p = v.play();
     if (p && p.catch) { p.catch(toMuted); }
@@ -543,7 +755,7 @@
   $('playBtn').onclick = function () {
     var v = $('doneVid'); this.style.display = 'none'; v.muted = false;
     var p = v.play();
-    if (p && p.catch) { p.catch(function () { v.muted = true; v.play().catch(function () {}); $('sndBtn').style.display = 'inline-block'; }); }
+    if (p && p.catch) { p.catch(function () { v.muted = true; v.play().catch(function () {}); $('sndBtn').style.display = ''; }); }
   };
   $('sndBtn').onclick = function () {
     var v = $('doneVid'); v.muted = false; v.currentTime = 0;
@@ -576,11 +788,11 @@
           var d = document.getElementById('aiw');
           if (d) return;
           d = document.createElement('div'); d.id = 'aiw';
-          d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#2d3b4e;color:#f3ead7;border:1px solid #c9a96a;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.7;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35)');
-          d.textContent = 'تنبيه: استخدام الذكاء الاصطناعي أو أي أداة آلية لحل الكويز ممنوع، وتم تسجيل ملاحظة للمعيد.';
+          d.setAttribute('style', 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#17294B;color:#EAF1FE;border:1px solid #1455C0;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.7;text-align:center;box-shadow:0 18px 40px -22px rgba(9,18,36,.9)');
+          d.textContent = t('aiWarn');
           var b = document.createElement('button');
-          b.textContent = 'تمام';
-          b.setAttribute('style', 'display:block;margin:10px auto 0;padding:6px 22px;border:0;border-radius:10px;background:#c9a96a;color:#1b2430;font-size:15px');
+          b.textContent = t('ok');
+          b.setAttribute('style', 'display:block;margin:10px auto 0;padding:8px 24px;border:0;border-radius:12px;background:#2ED8C0;color:#08322C;font-family:inherit;font-size:15px;font-weight:700');
           b.onclick = function () { if (d.parentNode) d.parentNode.removeChild(d); };
           d.appendChild(b);
           document.body.appendChild(d);
@@ -643,7 +855,7 @@
         if (!(S && S.attempt && !S.over)) return;
         wmOn = true;
         var d = document.createElement('div'); d.id = 'aiwm';
-        var nm = name() || 'طالب';
+        var nm = name() || t('nameLbl');
         var r, c;
         for (r = 0; r < 9; r++) {
           for (c = 0; c < 3; c++) {
@@ -701,11 +913,112 @@
   setInterval(checkVersion, 60000); setTimeout(checkVersion, 1200);
   try { if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistration().then(function (r) { if (r) { r.update(); } }).catch(function () {}); } } catch (eSW) {}
 
+  /* ---------- language switch ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.lng span'), function (s) {
+    s.onclick = function () { applyLang(s.dataset.lang); };
+  });
+  if ($('reload')) { $('reload').onclick = function () { location.reload(); }; }
+
+  /* ---------- نتيجتي: read-only look at a student's own result on this phone ---------- */
+  (function () {
+    function ready(fn) { if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fn); } else { fn(); } }
+    function did() { try { return localStorage.getItem('quiz_did') || ''; } catch (e) { return ''; } }
+    ready(function () {
+      var host = document.getElementById('s-start');
+      if (!host) { return; }
+      var btn = document.createElement('button');
+      btn.id = 'myResultBtn';
+      btn.type = 'button';
+      btn.className = 'myrbtn';
+      host.appendChild(btn);
+
+      var wrap = document.createElement('div');
+      wrap.id = 'myResWrap';
+      wrap.innerHTML =
+        '<div class="myrh" id="myResH"></div>' +
+        '<div class="myrp" id="myResHint"></div>' +
+        '<input id="myResName" type="text" class="myrin">' +
+        '<div class="myrl" id="myResQuizLbl"></div>' +
+        '<select id="myResQuiz" class="myrin"></select>' +
+        '<button id="myResGo" type="button" class="myrgo"></button>' +
+        '<div id="myResMsg" class="myrmsg"></div>' +
+        '<div id="myResOut" class="myrout"></div>' +
+        '<button id="myResBack" type="button" class="myrback"></button>';
+      document.body.appendChild(wrap);
+
+      var inp = wrap.querySelector('#myResName');
+      var msg = wrap.querySelector('#myResMsg');
+      var out = wrap.querySelector('#myResOut');
+      var go = wrap.querySelector('#myResGo');
+      var qsel = wrap.querySelector('#myResQuiz');
+
+      function paint() {
+        btn.textContent = t('myResult');
+        wrap.querySelector('#myResH').textContent = t('myResult');
+        wrap.querySelector('#myResHint').textContent = t('myResHint');
+        inp.placeholder = t('myResNamePh');
+        wrap.querySelector('#myResQuizLbl').textContent = t('myResQuizLbl');
+        go.textContent = t('myResGo');
+        wrap.querySelector('#myResBack').textContent = t('back');
+      }
+      paint();
+      window.__qzPaintMyRes = paint;
+
+      function fillQuizzes() {
+        fetch(window.QZ_EXEC, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'quizList' }), redirect: 'follow', cache: 'no-store'
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok || !d.list || !d.list.length) { return; }
+          qsel.innerHTML = d.list.map(function (q) {
+            return '<option value="' + esc(q.id) + '">' + esc(q.title) + (q.live ? ' — ' + esc(t('myResQuizCur')) : '') + '</option>';
+          }).join('');
+          for (var i = 0; i < d.list.length; i++) { if (d.list[i].live) { qsel.value = d.list[i].id; } }
+        }).catch(function () {});
+      }
+      btn.onclick = function () { wrap.style.display = 'flex'; msg.textContent = ''; out.innerHTML = ''; fillQuizzes(); inp.focus(); };
+      wrap.querySelector('#myResBack').onclick = function () { wrap.style.display = 'none'; };
+
+      go.onclick = function () {
+        var n = String(inp.value || '').trim();
+        if (n.length < 2) { msg.textContent = t('myResNameErr'); return; }
+        go.disabled = true; go.textContent = t('myResGo') + '…'; msg.textContent = ''; out.innerHTML = '';
+        fetch(window.QZ_EXEC, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'myresult', name: n, did: did(), quiz: (qsel ? qsel.value : '') }),
+          redirect: 'follow', cache: 'no-store'
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          go.disabled = false; go.textContent = t('myResGo');
+          if (!d || !d.ok) { msg.textContent = (d && d.error) || t('myResErr'); return; }
+          var h = '<div class="myrcard"><div class="myrname">' + esc(d.name) + '</div>' +
+            '<div class="myrscore">' + esc(d.score) + ' / ' + esc(d.total) + '</div></div>';
+          if (d.wrong && d.wrong.length) {
+            h += '<div class="myrsub">' + esc(t('myResWrong')) + '</div>';
+            d.wrong.forEach(function (w) {
+              h += '<div class="myrw"><div class="myrq">' + esc(tf('myResQ', { n: w.n })) + '</div>' +
+                '<div>' + esc(t('myResChose')) + esc(w.yours || t('myResNoAns')) + '</div>' +
+                '<div class="myrok">' + esc(t('myResRight')) + esc(w.right) + '</div></div>';
+            });
+          } else if (d.wrong && !d.wrong.length) {
+            h += '<div class="myrok">' + esc(t('myResAllRight')) + '</div>';
+          }
+          out.innerHTML = h;
+        }).catch(function () {
+          go.disabled = false; go.textContent = t('myResGo');
+          msg.textContent = t('myResNet');
+        });
+      };
+    });
+  })();
+
   /* ---------- boot ---------- */
   function onStartScreen() {
+    if (S.attempt) { return false; }
     var q = $('s-quiz');
     return !(q && q.style.display !== 'none');
   }
+  applyLang(LANG);
+  if (window.__qzPaintMyRes) { try { window.__qzPaintMyRes(); } catch (eP) {} }
   loadQuizPick();
   var POLL = window.QZ_STATE_URL ? 1200 : 15000;
   setInterval(function () {
@@ -724,7 +1037,7 @@
       if (!d || !d.ok) {
         S.trial = false;
         $('s-start').style.display = '';
-        err('التجربة مش متاحة دلوقتي.');
+        err(t('trialOff'));
         return;
       }
       S.qs = d.questions || [];
@@ -733,110 +1046,27 @@
       S.cur = 0; S.pq = null; S.progKey = '';
       S.deadline = (d.serverNow + d.duration) * 1000;
       S.offset = d.serverNow * 1000 - Date.now();
-      $('stname').textContent = 'تجربة';
-      $('s-quiz').style.display = 'flex';
-      $('topbar').style.display = 'flex';
+      $('stname').textContent = t('trialName');
+      $('stname').style.display = '';
+      $('metaSub').style.display = 'none';
+      $('s-quiz').style.display = 'block';
+      showTimer(true);
       var nb = document.createElement('div');
-      nb.style.cssText = 'background:rgba(220,188,115,.14);border:1px solid rgba(220,188,115,.5);color:#dcbc73;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;text-align:center';
-      nb.textContent = 'دي تجربة — مفيش حاجة بتتسجل ومفيش درجة بتتحفظ.';
+      nb.className = 'trialbanner';
+      nb.textContent = t('trialNote');
       var wrapEl = $('s-quiz');
       if (wrapEl && wrapEl.firstChild) { wrapEl.insertBefore(nb, wrapEl.firstChild); } else if (wrapEl) { wrapEl.appendChild(nb); }
       render();
       S.tickT = setInterval(function () {
         var left = Math.max(0, S.deadline - (Date.now() + S.offset));
         var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
-        if ($('timer')) { $('timer').textContent = pad(m) + ':' + pad(sec); $('timer').className = 'timer' + (left < 60000 ? ' low' : ''); }
+        if ($('clockv')) { $('clockv').textContent = pad(m) + ':' + pad(sec); $('clock').className = 'clock' + (left < 60000 ? ' warn' : ''); }
         if (left <= 0 && !S.over) { doSubmit(true); }
       }, 500);
     }).catch(function () {
       S.trial = false;
       $('s-start').style.display = '';
-      err('التجربة مش متاحة دلوقتي.');
+      err(t('trialOff'));
     });
   }
-})();
-
-/* ---- نتيجتي: read-only look at a student's own result on this phone ---- */
-(function () {
-  function ready(fn) { if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fn); } else { fn(); } }
-  function did() { try { return S_did || localStorage.getItem('quiz_did') || ''; } catch (e) { return S_did || ''; } }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  ready(function () {
-    var host = document.getElementById('s-start');
-    if (!host) { return; }
-    var btn = document.createElement('button');
-    btn.id = 'myResultBtn';
-    btn.type = 'button';
-    btn.textContent = 'نتيجتي';
-    btn.style.cssText = 'margin-top:12px;width:100%;padding:12px;border-radius:12px;border:1px solid rgba(220,188,115,.5);background:rgba(255,255,255,.06);color:#dcbc73;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer';
-    host.appendChild(btn);
-
-    var wrap = document.createElement('div');
-    wrap.id = 'myResWrap';
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0b1f3a;color:#f3ead3;display:none;flex-direction:column;padding:18px;overflow-y:auto;font-family:inherit';
-    wrap.innerHTML =
-      '<div style="font-size:19px;font-weight:700;color:#dcbc73;margin-bottom:6px">نتيجتي</div>' +
-      '<div style="font-size:13px;color:#b6c4d6;line-height:1.9;margin-bottom:12px">اكتب اسمك زي ما كتبته وقت الكويز. النتيجة تظهر بس على الموبايل اللي عملت بيه الكويز.</div>' +
-      '<input id="myResName" type="text" placeholder="الاسم الثلاثي" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:15px">' +
-      '<div style="font-size:13px;color:#b6c4d6;margin:12px 0 6px">اختار الكويز</div>' +
-      '<select id="myResQuiz" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.35);background:#0f2a4a;color:#f3ead3;font-family:inherit;font-size:15px"><option value="">الكويز الحالي</option></select>' +
-      '<button id="myResGo" type="button" style="margin-top:12px;width:100%;padding:12px;border-radius:10px;border:0;background:#dcbc73;color:#1b2430;font-family:inherit;font-size:15px;font-weight:700">اعرض نتيجتي</button>' +
-      '<div id="myResMsg" style="margin-top:12px;font-size:13.5px;color:#ffd166;line-height:1.9"></div>' +
-      '<div id="myResOut" style="margin-top:6px;font-size:13.5px;line-height:2"></div>' +
-      '<button id="myResBack" type="button" style="margin-top:18px;width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.5);background:transparent;color:#dcbc73;font-family:inherit;font-size:15px;font-weight:700">رجوع</button>';
-    document.body.appendChild(wrap);
-
-    var inp = wrap.querySelector('#myResName');
-    var msg = wrap.querySelector('#myResMsg');
-    var out = wrap.querySelector('#myResOut');
-    var go = wrap.querySelector('#myResGo');
-
-    var qsel = wrap.querySelector('#myResQuiz');
-    function fillQuizzes() {
-      fetch(window.QZ_EXEC, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'quizList' }), redirect: 'follow', cache: 'no-store'
-      }).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.ok || !d.list || !d.list.length) { return; }
-        qsel.innerHTML = d.list.map(function (q) {
-          return '<option value="' + q.id + '">' + esc(q.title) + (q.live ? ' — الحالي' : '') + '</option>';
-        }).join('');
-        for (var i = 0; i < d.list.length; i++) { if (d.list[i].live) { qsel.value = d.list[i].id; } }
-      }).catch(function () {});
-    }
-    btn.onclick = function () { wrap.style.display = 'flex'; msg.textContent = ''; out.innerHTML = ''; fillQuizzes(); inp.focus(); };
-    wrap.querySelector('#myResBack').onclick = function () { wrap.style.display = 'none'; };
-
-    go.onclick = function () {
-      var n = String(inp.value || '').trim();
-      if (n.length < 2) { msg.textContent = 'اكتب اسمك الأول.'; return; }
-      go.disabled = true; go.textContent = 'بجيب نتيجتك…'; msg.textContent = ''; out.innerHTML = '';
-      fetch(window.QZ_EXEC, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'myresult', name: n, did: did(), quiz: (qsel ? qsel.value : '') }),
-        redirect: 'follow', cache: 'no-store'
-      }).then(function (r) { return r.json(); }).then(function (d) {
-        go.disabled = false; go.textContent = 'اعرض نتيجتي';
-        if (!d || !d.ok) { msg.textContent = (d && d.error) || 'مش قادر أجيب النتيجة دلوقتي.'; return; }
-        var h = '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(220,188,115,.35);border-radius:12px;padding:12px;margin-bottom:10px">' +
-          '<div style="font-size:15px;font-weight:700;margin-bottom:4px">' + esc(d.name) + '</div>' +
-          '<div style="font-size:17px;font-weight:700;color:#7fd4a1">' + d.score + ' من ' + d.total + '</div></div>';
-        if (d.wrong && d.wrong.length) {
-          h += '<div style="color:#b6c4d6;margin-bottom:6px">الأسئلة اللي غلطت فيها:</div>';
-          d.wrong.forEach(function (w) {
-            h += '<div style="border-top:1px solid rgba(220,188,115,.2);padding:8px 0">' +
-              '<div style="color:#dcbc73;font-size:12.5px">سؤال ' + w.n + '</div>' +
-              '<div>اخترت: ' + esc(w.yours || 'لم يجب') + '</div>' +
-              '<div style="color:#7fd4a1">الصح: ' + esc(w.right) + '</div></div>';
-          });
-        } else if (d.wrong && !d.wrong.length) {
-          h += '<div style="color:#7fd4a1">كل الأسئلة صح.</div>';
-        }
-        out.innerHTML = h;
-      }).catch(function () {
-        go.disabled = false; go.textContent = 'اعرض نتيجتي';
-        msg.textContent = 'مشكلة في الاتصال، جرّب تاني.';
-      });
-    };
-  });
 })();

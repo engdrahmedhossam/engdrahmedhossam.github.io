@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0d1f33">
+<meta name="theme-color" content="#1455C0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Quiz">
+<meta name="apple-mobile-web-app-title" content="كويز القسم">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -15,9 +15,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@400&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2026-12-10-50">
-<title>Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=2026-12-10-51">
+<title>كويز السكاشن</title>
 <script>
 /* site background chosen by the admin — same look on every page */
 (function () {
@@ -55,84 +55,119 @@
 </script>
 </head>
 <body>
-<div class="bar" id="topbar" style="display:none"><div><span id="stname"></span></div><div class="timer" id="timer">10:00</div></div>
-<div class="wrap">
-  <div class="card" id="s-start" style="display:none">
-    <h1 id="metaTitle">كويز السكاشن</h1>
-    <div class="divider"></div>
-    <div class="sub" id="metaSub">قسم نظم المعلومات — إعداد م. أحمد حسام</div>
-    <div class="rule"><span class="rt">الأسئلة والوقت</span>الكويز <span id="metaCount">15</span> سؤال اختيار من متعدد، والوقت <span id="metaMin">10</span> دقائق من لحظة البداية.</div>
-    <div class="rule"><span class="rt">أسئلة عشوائية</span>الأسئلة مختلفة من طالب لطالب، وكلها من الكتاب.</div>
-    <div class="rule warn"><span class="rt">تنبيه مهم</span>لو خرجت من صفحة الكويز لأي سبب — فتحت تطبيق تاني، قفلت الصفحة، أو نزلت من الشاشة — الكويز هيتقفل نهائي ومش هتعرف تدخل تاني.</div>
-    <div class="rule"><span class="rt">التسليم نهائي</span>زرار "تسليم الكويز" بيسلّم إجاباتك فورًا وبيقفل الكويز نهائي — مفيش مراجعة ولا تعديل بعد الضغط.</div>
-    <div id="quizPick" style="display:none">
-      <div class="seglbl">\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0643\u0648\u064a\u0632:</div>
-      <select id="quizSel2" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#12263f;color:#eaf2ff;font-family:inherit;font-size:15px;font-weight:700"></select>
+<div class="pg">
+  <div class="hd">
+    <div class="hr">
+      <div class="lng" dir="ltr"><span data-lang="ar">ع</span><span data-lang="en">EN</span></div>
+      <div class="ht"><b id="metaTitle" dir="auto">كويز السكاشن</b><span id="metaSub" dir="auto">قسم نظم المعلومات — إعداد م. أحمد حسام</span><span id="stname" dir="auto" style="display:none"></span></div>
+      <div class="cap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5 12 4.5 2 9.5l10 5 10-5Z"/><path d="M6.5 12v4.6c0 1.2 2.5 2.4 5.5 2.4s5.5-1.2 5.5-2.4V12"/></svg></div>
     </div>
-    <input type="text" id="name" placeholder="اكتب اسمك الثلاثي هنا" autocomplete="off">
-    <div class="seglbl">اختار مجموعتك:</div>
-    <div class="seg"><button type="button" class="segb" data-g="مجموعة 1">مجموعة 1</button><button type="button" class="segb" data-g="مجموعة 2">مجموعة 2</button></div>
-    <div class="seg segw"><button type="button" class="segb" data-g="مش عارف مجموعتي">مش عارف مجموعتي</button></div>
-    <div class="err" id="err0"></div>
-    <button class="btn" id="startBtn">ابدأ الكويز</button>
-  </div>
-
-  <div class="card" id="s-quiz" style="display:none">
-    <div class="prog"><div id="progfill" style="width:0%"></div></div>
-    <div class="qtext" id="qtext"></div>
-    <div id="opts"></div>
-    <div class="nav"><button class="btn ghost" id="prevBtn">السابق</button><button class="btn" id="nextBtn">التالي</button></div>
-    <button class="btn" id="submitBtn" style="display:none;margin-top:14px;background:linear-gradient(135deg,#6cc3b3,#3f9d8d);color:#0d1f33">تسليم الكويز</button>
-  </div>
-
-  <div class="card locked" id="s-locked" style="display:none">
-    <h1>اتقفل الكويز</h1>
-    <p id="lockwhy" style="margin-top:12px;line-height:2"></p>
-    <p style="margin-top:12px;color:#b2bfd1">لو في مشكلة حقيقية، كلم م. أحمد.</p>
-  </div>
-
-  <div class="card locked" id="s-soon" style="display:none">
-    <h1>كويز جديد قيد الإعداد</h1>
-    <p style="margin-top:12px;line-height:2">يجري الآن إعداد الكويز، وسيكون متاحًا خلال وقت قصير. وعند نزوله سيُعلمك م. أحمد حسام.</p>
-    <div class="qdots" role="status" aria-label="جاري التحميل"><span></span><span></span><span></span></div>
-  </div>
-
-  <div class="card" id="s-done" style="display:none;text-align:center">
-    <video id="doneVid" playsinline loop preload="auto" style="width:170px;max-width:55%;height:auto;display:block;margin:2px auto 10px;border-radius:16px"></video>
-    <button class="btn ghost" id="sndBtn" style="display:none;margin:0 auto 10px;font-size:14px;padding:8px 18px">اضغط لتشغيل الصوت</button>
-    <button class="btn ghost" id="playBtn" style="display:none;margin:0 auto 10px;font-size:14px;padding:8px 18px">تشغيل الفيديو</button>
-    <h1>تم التسليم بنجاح</h1>
-    <div class="score" id="score"></div>
-    <p style="color:#b2bfd1">بالتوفيق يا بطل — م. أحمد حسام</p>
-    <button class="btn ghost" id="wrongsBtn" style="margin-top:16px">شوف الأسئلة اللي غلطت فيها</button>
-  </div>
-
-  <div class="card" id="s-wrongs" style="display:none">
-    <h1>مراجعة الغلط</h1>
-    <div class="divider"></div>
-    <div class="sub">دي الأسئلة اللي جاوبت عليها غلط — للمراجعة بس، التسليم خلاص اتسجّل ومفيش تعديل.</div>
-    <div class="cheer">متزعلش من الغلط، يا بطل. إنك تعرف غلطك دي أول خطوة إنك تتعلمه صح. راجع الأسئلة دي كويس وافهم غلطت في إيه، والمرة الجاية هتكون أحسن بإذن الله. بالتوفيق!</div>
-    <div id="wrongsList"></div>
-    <div class="notebox">
-      <div class="notelbl">عندك سؤال أو ملاحظة؟ اكتبها هنا وهتوصل لـ م. أحمد حسام</div>
-      <textarea id="noteTxt" maxlength="500" rows="3" placeholder="اكتب رسالتك هنا (حد أقصى 500 حرف)"></textarea>
-      <button class="btn" id="noteBtn" style="margin-top:10px">إرسال الرسالة</button>
-      <div id="noteMsg" class="notemsg"></div>
+    <div class="tm" id="tm" style="display:none">
+      <div class="clock" id="clock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3 1.8"/></svg><span id="clockv">10:00</span></div>
+      <div class="qn"><div class="l"><b id="qcounter"></b><span id="qleft"></span></div><div class="tr"><i id="qbar" style="width:0%"></i></div></div>
     </div>
-    <button class="btn ghost" id="backBtn" style="margin-top:16px">رجوع</button>
   </div>
 
-  <div class="foot">قسم نظم المعلومات © م. أحمد حسام</div>
+  <div class="body" id="body">
+
+    <div id="s-start" style="display:none">
+      <div class="rules">
+        <div class="rw"><b id="rt1"></b><p id="rp1"></p></div>
+        <div class="rw"><b id="rt2"></b><p id="rp2"></p></div>
+        <div class="rw warn"><b id="rt3"></b><p id="rp3"></p></div>
+        <div class="rw"><b id="rt4"></b><p id="rp4"></p></div>
+      </div>
+      <div class="frm">
+        <div id="quizPick" style="display:none">
+          <div class="lbl" id="pickLbl"></div>
+          <select id="quizSel2" class="inp"></select>
+        </div>
+        <div class="lbl" id="nameLbl"></div>
+        <input type="text" id="name" class="inp" autocomplete="off" spellcheck="false">
+        <div class="lbl" id="groupLbl" style="margin-top:14px"></div>
+        <div class="seg"><button type="button" class="segb" data-g="مجموعة 1" id="g1"></button><button type="button" class="segb" data-g="مجموعة 2" id="g2"></button></div>
+        <div class="seg segw"><button type="button" class="segb" id="g0" data-g="مش عارف مجموعتي"></button></div>
+        <div class="err" id="err0"></div>
+        <button type="button" class="cta" id="startBtn"></button>
+      </div>
+    </div>
+
+    <div id="s-quiz" style="display:none">
+      <div class="card"><div class="q" id="qtext" dir="auto"></div></div>
+      <div class="opts" id="opts"></div>
+      <div class="hint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.2v.2M12 11.4v4.4"/></svg><span id="hintTxt"></span></div>
+      <div class="acts">
+        <button type="button" class="btn b-next" id="nextBtn"></button>
+        <button type="button" class="btn b-next" id="submitBtn" style="display:none"></button>
+        <button type="button" class="btn b-mid" id="reviewBtn"></button>
+        <button type="button" class="btn b-prev" id="prevBtn"></button>
+      </div>
+      <div class="save" id="save"><i></i><span id="saveTxt"></span></div>
+    </div>
+
+    <div id="s-soon" style="display:none">
+      <div class="nq"><div class="nqc">
+        <div class="nqic"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M9.6 15.2h4.8"/></svg></div>
+        <b id="soonTitle"></b>
+        <p id="soonBody"></p>
+        <span class="nqn" id="soonNote"></span>
+        <button type="button" class="nqr" id="reload"></button>
+      </div></div>
+    </div>
+
+    <div id="s-locked" style="display:none">
+      <div class="nq"><div class="nqc">
+        <div class="nqic warn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></div>
+        <b id="lkTitle"></b>
+        <p id="lockwhy"></p>
+        <span class="nqn" id="lkHelp"></span>
+      </div></div>
+    </div>
+
+    <div id="s-done" style="display:none">
+      <div class="res"><div class="top">
+        <video id="doneVid" playsinline loop preload="auto"></video>
+        <button type="button" class="btn b-mid" id="sndBtn" style="display:none"></button>
+        <button type="button" class="btn b-mid" id="playBtn" style="display:none"></button>
+        <div class="pill"><i></i><span id="donePill"></span></div>
+        <div class="score" id="score"></div>
+        <h2 id="doneTitle"></h2>
+        <p id="doneBody"></p>
+        <div class="sign" id="doneSign"></div>
+        <button type="button" class="btn b-next" id="wrongsBtn" style="display:none"></button>
+      </div></div>
+    </div>
+
+    <div id="s-wrongs" style="display:none">
+      <div class="revh" id="wrTitle"></div>
+      <p class="revsub" id="wrSub"></p>
+      <div class="cheer" id="wrCheer"></div>
+      <div id="wrongsList"></div>
+      <div class="notebox">
+        <div class="notelbl" id="noteLbl"></div>
+        <textarea id="noteTxt" maxlength="500" rows="3"></textarea>
+        <button type="button" class="btn b-mid" id="noteBtn"></button>
+        <div id="noteMsg" class="notemsg"></div>
+      </div>
+      <button type="button" class="btn b-prev" id="backBtn" style="margin-top:14px"></button>
+    </div>
+
+  </div>
+
+  <div class="foot" id="foot"></div>
 </div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+
 <script>
 /* decide form vs "preparing" card from the last known state, before first paint */
 (function () {
   function paint(hasOpen) {
     var s = document.getElementById('s-start'), k = document.getElementById('s-soon');
-    var w = document.querySelector('.wrap');
     if (!s || !k) { return; }
-    if (hasOpen) { k.style.display = 'none'; s.style.display = ''; if (w) { w.style.justifyContent = ''; } }
-    else { s.style.display = 'none'; k.style.display = 'block'; if (w) { w.style.justifyContent = 'center'; } }
+    if (hasOpen) { k.style.display = 'none'; s.style.display = ''; }
+    else { s.style.display = 'none'; k.style.display = 'block'; }
   }
   var st = null;
   try { st = JSON.parse(localStorage.getItem('qz_state') || 'null'); } catch (e) {}
@@ -142,8 +177,8 @@
   } else { paint(false); }
 })();
 </script>
-<script src="config.js?v=2026-12-10-50"></script>
-<script src="app.js?v=2026-12-10-50"></script>
+<script src="config.js?v=2026-12-10-51"></script>
+<script src="app.js?v=2026-12-10-51"></script>
 
 </body>
 </html>
