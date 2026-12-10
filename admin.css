@@ -107,7 +107,7 @@ button{font-family:inherit;cursor:pointer}
 .qt span{display:block;font-size:10px;font-weight:500;color:#C2D0E6;margin-top:8px}
 
 /* nav */
-.nav{position:relative;margin-top:16px;background:#0B1730;border-top:1px solid rgba(255,255,255,.08);display:flex;padding:10px 8px 0}
+.nav{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:430px;z-index:55;background:#0B1730;border-top:1px solid rgba(255,255,255,.08);display:flex;padding:10px 8px 0;box-shadow:0 -16px 28px -22px rgba(0,0,0,.95)}
 .ni{flex:1;text-align:center;color:#7E8FAD;background:none;border:0}
 .ni .ic{width:36px;height:26px;margin:0 auto;display:grid;place-items:center;border-radius:9px}
 .ni span{display:block;font-size:9px;margin-top:4px;font-weight:500}
@@ -199,3 +199,61 @@ body{overscroll-behavior-y:none}
 .essayitem{font-size:12px}
 #reviewList .card,#reviewList > div{margin-bottom:10px}
 #scrim{position:fixed;inset:0;background:rgba(6,12,24,.72);z-index:60;display:none}
+
+/* ============ button refinement (weight, hierarchy, press states) ============ */
+/* every real button: a consistent box, a visible press, and a focus ring that reads on dark */
+.btn,.btn1,.ghost,.ib,.avt,.ni,.qt{-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease,border-color .12s ease,opacity .12s ease;touch-action:manipulation}
+.btn:active,.btn1:active,.ghost:active,.ib:active,.avt:active,.qt:active{transform:translateY(1px) scale(.985)}
+.btn:focus-visible,.btn1:focus-visible,.ghost:focus-visible,.ib:focus-visible,.avt:focus-visible,.ni:focus-visible,.qt:focus-visible{outline:2px solid #2ED8C0;outline-offset:2px}
+.btn:disabled,.btn1:disabled,.ghost:disabled{opacity:.5;cursor:default;transform:none}
+
+/* primary */
+.btn1{min-height:48px;padding:14px 16px;border-radius:14px;letter-spacing:.1px;box-shadow:0 16px 30px -18px rgba(19,189,169,.75),inset 0 1px 0 rgba(255,255,255,.28)}
+.btn1:hover{background:linear-gradient(160deg,#3AE3CB,#17C9B4)}
+.btn1:active{box-shadow:0 8px 18px -14px rgba(19,189,169,.7),inset 0 2px 6px rgba(0,0,0,.18)}
+
+/* secondary */
+.ghost{min-height:44px;padding:12px 16px;border-radius:14px;font-weight:600;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
+.ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26)}
+
+/* generic buttons inside cards, tools and sheets */
+.card .btn,.tools .btn,.sheet .btn{min-height:38px;padding:10px 15px;border-radius:12px;font-weight:700;letter-spacing:.1px}
+.card .btn:hover,.tools .btn:hover,.sheet .btn:hover{background:rgba(255,255,255,.12)}
+.card .btn.gold,.tools .btn.gold,.sheet .btn.gold{box-shadow:0 12px 22px -16px rgba(46,216,192,.8)}
+.card .btn.gold:hover,.tools .btn.gold:hover,.sheet .btn.gold:hover{background:#3AE3CB;border-color:#3AE3CB}
+.card .btn.red:hover,.tools .btn.red:hover,.sheet .btn.red:hover{background:rgba(190,60,50,.42);border-color:rgba(190,60,50,.7)}
+.card .btn.green:hover,.tools .btn.green:hover,.sheet .btn.green:hover{background:rgba(61,220,151,.3);border-color:rgba(61,220,151,.6)}
+.card .btn.sm,.tools .btn.sm,.sheet .btn.sm{min-height:32px;padding:7px 11px;font-size:11.5px}
+
+/* toolbar buttons */
+.toolsbar .btn{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:6px}
+.toolsbar .btn:hover{background:rgba(255,255,255,.12)}
+#qzBgBtn{min-height:38px}
+
+/* icon buttons */
+.ib{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ib:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
+.avt:hover{box-shadow:0 0 0 1px rgba(19,189,169,.5),0 10px 18px -12px rgba(19,189,169,.7)}
+
+/* quick-action tiles read as buttons, not as flat boxes */
+.qt:hover{background:#1C3057;border-color:rgba(46,216,192,.35)}
+.qt:active{background:#16294B}
+
+/* bottom nav items: a real 44px target with a press state */
+.ni{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 0 2px}
+.ni:active .ic{background:rgba(19,189,169,.22)}
+.ni.on .ic{box-shadow:inset 0 0 0 1px rgba(46,216,192,.25)}
+
+/* language switch: a real tap target, not two 9px labels */
+.lng{height:36px;padding:3px;gap:3px;align-items:center}
+.lng span{display:grid;place-items:center;min-width:36px;height:30px;padding:0 9px;font-size:11px;line-height:1;font-weight:800;border-radius:99px;user-select:none}
+.lng span:active{transform:scale(.96)}
+.lng span.on{box-shadow:0 6px 14px -10px rgba(46,216,192,.9)}
+
+/* back buttons: same set, compact, never full width */
+.backrow{margin:2px 0 12px}
+.btn.back,.ghost.back{width:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 18px;border-radius:13px;font-size:12.5px;font-weight:700}
+.btn.back .bk{font-size:17px;line-height:1;margin-top:-1px}
+[dir="rtl"] .btn.back .bk{display:inline-block;transform:scaleX(-1)}
+.shback{margin:0 0 10px}
+.detback{margin:0 0 10px}

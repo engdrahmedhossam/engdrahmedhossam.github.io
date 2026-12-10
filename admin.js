@@ -179,6 +179,7 @@
 
   /* ---------------- tabs ---------------- */
   function setTab(which) {
+    if (window.__pane && window.__pane !== which) { window.__panePrev = window.__pane; }
     var live = which === 'live';
     $('paneLive').style.display = live ? 'block' : 'none';
     $('paneQuiz').style.display = live ? 'none' : 'block';
@@ -435,7 +436,16 @@
       var txt = it.blank ? 'لم يجب' : ('اختار ' + it.yours + (it.ok ? ' — صح' : (' — غلط' + (it.ok ? '' : ' · الصح: ' + it.right))));
       h += "<div class='" + cls + "'><b>سؤال " + it.n + ': </b>' + esc(txt) + '</div>';
     });
-    box.innerHTML = h;
+    box.innerHTML = '<div class="detback"><button class="btn sm ghost" id="detBack" type="button"><span class="bk">\u2039</span> ' + esc(L_('back')) + '</button></div>' + h;
+    if (box.querySelector('#detBack')) {
+      box.querySelector('#detBack').onclick = function () {
+        detOpen = null;
+        var card = document.querySelector(".arow[data-a='" + a + "']");
+        var nx = card && card.nextElementSibling;
+        if (nx && nx.classList.contains('detrow')) { nx.remove(); }
+        else { box.remove(); }
+      };
+    }
     Array.prototype.forEach.call(box.querySelectorAll("button[data-essay]"), function (btn) {
       btn.onclick = function () {
         var kk = btn.getAttribute('data-essay');
@@ -1019,16 +1029,26 @@
       live: 'المحاولات المباشرة', quick: 'إجراءات سريعة', noAttempts: 'لا توجد محاولات بعد', noAttemptsSub: 'ستظهر هنا محاولات الطلاب لحظة دخولهم.',
       noQuiz: 'لا يوجد كويز نشط', noQuizSub: 'لم يبدأ أي كويز بعد. ابدأ كويزاً لتظهر المحاولات هنا.', startQuiz: 'ابدأ كويزاً', quizSettings: 'إعدادات الكويز',
       home: 'الرئيسية', attempts: 'المحاولات', quizzes: 'الكويزات', grading: 'التصحيح', more: 'المزيد',
-      reports: 'التقارير', manageQuizzes: 'إدارة الكويزات', settings: 'الإعدادات', closedQuiz: 'مقفول' },
+      reports: 'التقارير', manageQuizzes: 'إدارة الكويزات', settings: 'الإعدادات', closedQuiz: 'مقفول', back: 'رجوع' },
     en: { appName: 'Quiz Platform', appSub: 'Supervisor Panel', greet: 'Welcome, Eng. Ahmed Hossam', greetSub: 'Main dashboard',
       total: 'Total attempts', submitted: 'Submitted', inProgress: 'In progress', needsReview: 'Needs review',
       active: 'Active', students: 'students', questions: 'questions', minutes: 'minutes', completion: 'Completion', viewDetails: 'View details',
       live: 'Live attempts', quick: 'Quick actions', noAttempts: 'No attempts yet', noAttemptsSub: 'Student attempts appear here the moment they join.',
       noQuiz: 'No active quiz', noQuizSub: 'No quiz has started yet. Start one to see attempts here.', startQuiz: 'Start a quiz', quizSettings: 'Quiz settings',
       home: 'Home', attempts: 'Attempts', quizzes: 'Quizzes', grading: 'Grading', more: 'More',
-      reports: 'Reports', manageQuizzes: 'Manage quizzes', settings: 'Settings', closedQuiz: 'Closed' }
+      reports: 'Reports', manageQuizzes: 'Manage quizzes', settings: 'Settings', closedQuiz: 'Closed', back: 'Back' }
   };
   function L_(k) { return (L[LANG] && L[LANG][k]) || k; }
+  function mountBack() {
+    var q = $('paneQuiz');
+    if (!q || q.querySelector('.backrow')) { return; }
+    var row = document.createElement('div');
+    row.className = 'backrow';
+    row.innerHTML = '<button class="btn ghost back" id="backQuiz" type="button"><span class="bk">\u2039</span> ' + esc(L_('back')) + '</button>';
+    q.insertBefore(row, q.firstChild);
+    var b = row.querySelector('#backQuiz');
+    if (b) { b.onclick = function () { setTab(window.__panePrev === 'quiz' ? 'live' : (window.__panePrev || 'live')); }; }
+  }
 
   function statCard(n, k, tone, ic) {
     return '<div class="sc"><div class="ic i-' + tone + '">' + ICO[ic] + '</div><div><b>' + n + '</b><span>' + esc(L_(k)) + '</span></div></div>';
@@ -1140,9 +1160,10 @@
         }).join('');
       }
     }
-    sh.innerHTML = h;
+    sh.innerHTML = '<div class="shback"><button class="btn sm ghost" id="shBack" type="button"><span class="bk">\u2039</span> ' + esc(L_('back')) + '</button></div>' + h;
     sh.style.display = 'block'; sc.style.display = 'block';
     sc.onclick = closeSheet;
+    if ($('shBack')) { $('shBack').onclick = function () { closeSheet(); }; }
     if ($('shTools')) { $('shTools').onclick = function () { closeSheet(); setTab('quiz'); setTimeout(function () { var t = document.querySelector('#paneQuiz .card:last-of-type'); if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} } }, 120); }; }
     if ($('shBk')) { $('shBk').onclick = function () { closeSheet(); if ($('bkBtn')) { $('bkBtn').click(); } }; }
     if ($('shSetup')) { $('shSetup').onclick = function () { closeSheet(); if ($('setupBtn')) { $('setupBtn').click(); } }; }
@@ -1179,8 +1200,14 @@
     renderNav(window.__pane || 'home');
     try { localStorage.setItem('qz_panel_lang', LANG); } catch (e) {}
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.lng span'), function (s) {
-    s.onclick = function () { applyLang(s.getAttribute('data-lang')); };
+  Array.prototype.forEach.call(document.querySelectorAll('.lng'), function (box) {
+    var fire = function (ev) {
+      var s = (ev.target && ev.target.closest) ? ev.target.closest('span[data-lang]') : null;
+      var l = s ? s.getAttribute('data-lang') : (LANG === 'ar' ? 'en' : 'ar');
+      applyLang(l);
+    };
+    box.addEventListener('click', fire);
+    box.addEventListener('touchend', function (ev) { ev.preventDefault(); fire(ev); }, { passive: false });
   });
   if ($('acctBtn')) { $('acctBtn').onclick = function () { openSheet('more'); }; }
   if ($('menuBtn')) { $('menuBtn').onclick = function () { openSheet('more'); }; }
@@ -1198,6 +1225,7 @@
   })();
   renderQuick();
   renderNav('home');
+  try { mountBack(); } catch (eBk) {}
   try { applyLang(localStorage.getItem('qz_panel_lang') || 'ar'); } catch (eL) {}
   if (SESS) { load(); loadBooks(); nextPoll(1000); }
 })();
