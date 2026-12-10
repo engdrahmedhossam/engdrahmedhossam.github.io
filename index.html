@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preload" href="plexa-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plexa-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=2026-12-10-66">
+<link rel="stylesheet" href="app.css?v=2026-12-10-67">
 <title>كويز السكاشن</title>
 <script>
 /* site background chosen by the admin — same look on every page */
@@ -71,8 +71,10 @@
 
   <div class="body" id="body">
 
+    <!-- day / night switch lives in the page shell, so it is on every state, not just the open entry screen -->
+    <div class="thmrow"><div class="thm"><button type="button" class="thmb" data-thm="light">نهاري</button><button type="button" class="thmb" data-thm="dark">ليلي</button></div></div>
+
     <div id="s-start" style="display:none">
-      <div class="thmrow"><div class="thm"><button type="button" class="thmb" data-thm="light">نهاري</button><button type="button" class="thmb" data-thm="dark">ليلي</button></div></div>
       <div class="rules">
         <div class="rw"><b id="rt1"></b><p id="rp1"></p></div>
         <div class="rw"><b id="rt2"></b><p id="rp2"></p></div>
@@ -179,8 +181,8 @@
   } else { paint(false); }
 })();
 </script>
-<script src="config.js?v=2026-12-10-66"></script>
-<script src="app.js?v=2026-12-10-66"></script>
+<script src="config.js?v=2026-12-10-67"></script>
+<script src="app.js?v=2026-12-10-67"></script>
 
 </body>
 </html>
