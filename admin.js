@@ -1305,8 +1305,10 @@
   fab.type = 'button';
   fab.id = 'qzBgBtn';
   fab.textContent = 'الخلفية';
-  fab.style.cssText = 'position:fixed;inset-inline-start:14px;bottom:16px;z-index:9990;padding:11px 18px;border-radius:999px;border:1px solid rgba(220,188,115,.7);background:rgba(11,31,58,.92);color:#e9d9ae;font-family:inherit;font-size:13.5px;font-weight:800;box-shadow:0 10px 26px rgba(3,10,20,.55);cursor:pointer;backdrop-filter:blur(6px)';
-  document.body.appendChild(fab);
+  fab.style.cssText = 'padding:9px 15px;border-radius:10px;border:1px solid rgba(220,188,115,.55);background:rgba(220,188,115,.14);color:#e9d9ae;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;flex:0 0 auto;white-space:nowrap';
+  var toolsRow = document.querySelector('#paneLive .tools') || document.querySelector('#paneLive .toolsbar');
+  if (toolsRow) { toolsRow.appendChild(fab); }
+  else { fab.style.cssText += ';position:fixed;inset-inline-start:14px;bottom:16px;z-index:9990'; document.body.appendChild(fab); }
 
   var sheet = null;
   function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
