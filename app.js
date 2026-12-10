@@ -51,6 +51,7 @@
       noteSentBtn: 'تم الإرسال', noteErr: 'حصلت مشكلة في الإرسال، حاول مرة تانية.', noteEmpty: 'اكتب رسالتك أولًا.',
       back: 'رجوع',
       lkTitle: 'اتقفل الكويز', lkWhy: 'خرجت من صفحة الكويز، والمحاولة اتقفلت نهائيًا.', lkHelp: 'لو في مشكلة حقيقية، كلم م. أحمد.',
+      lkClosed: 'قفل م. أحمد الكويز. الإجابات اللي بعتها محفوظة، وهتكمل من نفس السؤال لما يفتحه تاني.',
       doneSign: 'بالتوفيق يا بطل — م. أحمد حسام',
       deptShort: 'قسم نظم المعلومات',
       foot: 'قسم نظم المعلومات © م. أحمد حسام',
@@ -102,6 +103,7 @@
       noteSentBtn: 'Sent', noteErr: 'Sending failed, try again.', noteEmpty: 'Write your message first.',
       back: 'Back',
       lkTitle: 'The quiz is closed', lkWhy: 'You left the quiz page, and the attempt was closed for good.', lkHelp: 'If there is a real problem, contact Eng. Ahmed.',
+      lkClosed: 'Eng. Ahmed closed the quiz. The answers you sent are saved, and you will continue from the same question when he reopens it.',
       doneSign: 'Good luck — Eng. Ahmed Hossam',
       deptShort: 'Information Systems Dept.',
       foot: 'Information Systems Dept. © Eng. Ahmed Hossam',
@@ -591,6 +593,17 @@
   function doSubmit(auto) {
     if (S.over) return;
     if (S.trial) { trialFinish(); return; }
+    if (S.attempt && window.QZ_STATE_URL) {
+      fetchState().then(function (d) {
+        if (!quizOpenInFeed(d)) { S.closedByTeacher = true; showLocked(t('lkClosed')); return; }
+        doSubmitNow(auto);
+      }).catch(function () { doSubmitNow(auto); });
+      return;
+    }
+    doSubmitNow(auto);
+  }
+
+  function doSubmitNow(auto) {
     stopAll();
     closeSheet();
     $('score').textContent = '';
@@ -1024,12 +1037,52 @@
   applyLang(LANG);
   if (window.__qzPaintMyRes) { try { window.__qzPaintMyRes(); } catch (eP) {} }
   loadQuizPick();
-  var POLL = window.QZ_STATE_URL ? 1200 : 15000;
-  setInterval(function () {
-    try { if (document.hidden) { return; } if (!onStartScreen()) { return; } loadQuizPick(); } catch (e) {}
-  }, POLL);
+  /* the state feed is a plain sheet read: no backend request, so it can run while a quiz is open */
+  function quizOpenInFeed(d) {
+    if (!d || !d.ok || !d.list) { return true; }
+    for (var i = 0; i < d.list.length; i++) { if (d.list[i] && d.list[i].id === S_quiz) { return true; } }
+    return false;
+  }
+  function checkLive() {
+    if (!S.attempt || S.trial || !window.QZ_STATE_URL) { return; }
+    fetchState().then(function (d) {
+      if (!d || !d.ok || !d.list) { return; }
+      if (!quizOpenInFeed(d)) {
+        if (!S.over) { S.closedByTeacher = true; showLocked(t('lkClosed')); }
+        return;
+      }
+      if (S.closedByTeacher) { reopenAfterClose(); }
+    }).catch(function () {});
+  }
+  function reopenAfterClose() {
+    S.closedByTeacher = false; S.over = false; S.attempt = null; S.token = null; S.busy = false;
+    S.qs = []; S.ans = []; S.cur = 0; S.progKey = ''; S.pq = null;
+    var lk = $('s-locked'); if (lk) { lk.style.display = 'none'; }
+    var qz = $('s-quiz'); if (qz) { qz.style.display = 'none'; }
+    var st = $('s-start'); if (st) { st.style.display = ''; }
+    paintState(true);
+    S.pickBusy = false;
+    var sb = $('startBtn'); if (sb) { sb.textContent = t('start'); }
+    loadQuizPick();
+  }
+  var POLL_START = window.QZ_STATE_URL ? 1200 : 15000;
+  var POLL_LIVE = window.QZ_STATE_URL ? 3000 : 15000;
+  (function pollLoop() {
+    try {
+      if (!document.hidden) {
+        if (onStartScreen()) { loadQuizPick(); } else { checkLive(); }
+      }
+    } catch (e) {}
+    setTimeout(pollLoop, onStartScreen() ? POLL_START : POLL_LIVE);
+  })();
   ['visibilitychange', 'focus', 'pageshow'].forEach(function (ev) {
-    window.addEventListener(ev, function () { try { if (!document.hidden && onStartScreen()) { S.pickBusy = false; loadQuizPick(); } } catch (e) {} });
+    window.addEventListener(ev, function () {
+      try {
+        if (document.hidden) { return; }
+        if (onStartScreen()) { S.pickBusy = false; loadQuizPick(); }
+        else { checkLive(); }
+      } catch (e) {}
+    });
   });
   resumePending();
 
