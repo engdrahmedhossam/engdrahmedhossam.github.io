@@ -153,6 +153,7 @@
      the page, and nothing from the entry form can flash back during the quiz. */
   var SCREENS = ['s-start', 's-quiz', 's-soon', 's-locked', 's-done', 's-wrongs'];
   function screen(name) {
+    var ld = $('s-load'); if (ld) { ld.style.display = 'none'; }
     for (var i = 0; i < SCREENS.length; i++) {
       var el = $(SCREENS[i]);
       if (el) { el.style.display = (SCREENS[i] === name) ? 'block' : 'none'; }
@@ -259,6 +260,7 @@
   function showTimer(on) { var e = $('tm'); if (e) { e.style.display = on ? 'flex' : 'none'; } }
 
   function paintState(hasOpen) {
+    var ld = $('s-load'); if (ld) { ld.style.display = 'none'; }
     var s = $('s-start'), k = $('s-soon');
     if (hasOpen) {
       if (k) { k.style.display = 'none'; }
