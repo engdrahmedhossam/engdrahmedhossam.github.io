@@ -903,6 +903,10 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.build && BUILD && j.build !== BUILD) {
+          var key = 'qz_vr_' + j.build, tries = 0;
+          try { tries = Number(sessionStorage.getItem(key) || 0); } catch (eT) {}
+          if (tries >= 2) { return; }
+          try { sessionStorage.setItem(key, String(tries + 1)); } catch (eT2) {}
           var u = new URL(location.href);
           u.searchParams.set('b', j.build);
           location.replace(u.toString());
