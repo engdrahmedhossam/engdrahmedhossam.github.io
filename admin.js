@@ -61,6 +61,14 @@
     } catch (e) { }
   })();
 
+  /* the stored session, read from this device only: the rows and their grades may not paint without it */
+  function hasStoredSession() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SESS_STORE) || 'null');
+      return !!(o && o.s && Number(o.exp || 0) > Math.floor(Date.now() / 1000));
+    } catch (e) { return false; }
+  }
+  function clearRowCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) { } }
   function ckGet(n) { try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
   function ckSet(n, v) { try { document.cookie = n + '=' + encodeURIComponent(v) + ';path=/;max-age=63072000;SameSite=Lax'; } catch (e) { } }
   try {
@@ -79,6 +87,7 @@
   }
   function showSignIn(msg) {
     sessSave('', 0);
+    clearRowCache();
     PAINTED = false;
     show('boot', false); show('app', false); show('sgn', true);
     var m = $('sgnMsg'); if (m) { m.textContent = msg || ''; }
@@ -144,6 +153,7 @@
   function doLogout() {
     var s = SESS;
     sessSave('', 0);
+    clearRowCache();
     try { if (window.google && google.accounts && google.accounts.id) { google.accounts.id.disableAutoSelect(); } } catch (e) { }
     try { fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', cache: 'no-store', body: JSON.stringify({ action: 'adminLogout', admin: s, did: DEV }) }); } catch (e2) { }
     var g = $('gbtn'); if (g) { g.setAttribute('data-ready', '0'); }
@@ -1891,6 +1901,7 @@
     } catch (e) { return false; }
   }
   function paintCache() {
+    if (!hasStoredSession()) { clearRowCache(); return; }
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
       if (!c || !c.rows) { return; }
@@ -1913,7 +1924,7 @@
     /* first paint is real content from the device, then the network refreshes it in place */
     paintApp();
     paintQuizCache();
-    paintCache();
+    if (hasStoredSession()) { paintCache(); }
     loadGis();
     var payload = { v: 0 };
     if (QUIZ) { payload.quiz = QUIZ; }
