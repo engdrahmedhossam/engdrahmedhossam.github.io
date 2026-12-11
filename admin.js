@@ -221,10 +221,19 @@
     var dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (!br.width) { return; }
     var w = Math.round(br.width * 0.91);          /* the oval is 0.91 of the item slot, as measured */
-    var h = Math.round(br.height * 0.83);         /* and 0.83 of the item slot tall, from the button's own rect */
+    /* vertically it wraps the icon and the label themselves, so it can never clip the text */
+    var ic = b.querySelector('svg'), lb = b.querySelector('span');
+    var top = br.top, bot = br.bottom;
+    if (ic && lb) {
+      var ir = ic.getBoundingClientRect(), lr = lb.getBoundingClientRect();
+      top = Math.min(ir.top, lr.top);
+      bot = Math.max(ir.bottom, lr.bottom);
+    }
+    var pad = Math.max(4, Math.round((br.height - (bot - top)) * 0.22));
+    var h = Math.round(bot - top) + pad * 2;
     ind.style.width = w + 'px';
     ind.style.height = h + 'px';
-    ind.style.top = Math.round(br.top - dr.top + (br.height - h) / 2) + 'px';
+    ind.style.top = Math.round(top - dr.top - pad) + 'px';
     ind.style.transform = 'translateX(' + Math.round(br.left - dr.left + (br.width - w) / 2) + 'px)';
     ind.style.opacity = '1';
   }
