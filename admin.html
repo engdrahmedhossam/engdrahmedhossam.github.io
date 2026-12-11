@@ -13,7 +13,7 @@
 <link rel="manifest" href="admin-manifest.webmanifest">
 <link rel="apple-touch-icon" href="admin-180.png">
 <!-- one asset stamp for this page: the three ?v= values below must always match each other -->
-<link rel="stylesheet" href="admin.css?v=20261211h">
+<link rel="stylesheet" href="admin.css?v=20261211i">
 <title>لوحة الكويز — م. أحمد حسام</title>
 <!-- OneSignal push (panel only). Worker lives in /push/ so the root sw.js keeps its scope. -->
 <script>
@@ -166,6 +166,11 @@ OneSignalDeferred.push(async function (OneSignal) {
               </select>
             </div>
           </div>
+          <div class="field">
+            <label for="genCount">عدد الأسئلة اللي تتولّد</label>
+            <input type="text" id="genCount" inputmode="numeric" placeholder="40" value="40">
+          </div>
+          <div class="meta" id="genCountHint">ده عدد أسئلة البنك اللي هتتولّد. عدد الأسئلة لكل طالب تختاره بعد التوليد في إعدادات الكويز.</div>
           <button class="btn full" id="extractBtn" type="button">ولّد الأسئلة</button>
           <div class="meta" id="genProg"></div>
           <div class="msg" id="extractMsg"></div>
@@ -327,8 +332,8 @@ OneSignalDeferred.push(async function (OneSignal) {
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-11-72';</script>
-<script src="config.js?v=20261211h" defer></script>
-<script src="admin.js?v=20261211h" defer></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-11-73';</script>
+<script src="config.js?v=20261211i" defer></script>
+<script src="admin.js?v=20261211i" defer></script>
 </body>
 </html>
