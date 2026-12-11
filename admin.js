@@ -4,7 +4,7 @@
   'use strict';
 
   var EXEC = (window.QZ_ADMIN_EXEC || window.QZ_EXEC || '').trim();
-  var CACHE_KEY = 'qz_board_cache', SESS_STORE = 'qz_admin_s', QK = 'qz_quiz', TK = 'qz_theme';
+  var CACHE_KEY = 'qz_board_cache', SESS_STORE = 'qz_admin_s', QK = 'qz_quiz', TK = 'qz_theme', QZ_CACHE = 'qz_admin_quizzes';
   var CLIENT_ID = '705708326525-1sadmhpn4h0kude78a5g0tg8qgsqpnt2.apps.googleusercontent.com';
   var SESS = '', SESS_EXP = 0, DEV = '', PAINTED = false;
   var $ = function (id) { return document.getElementById(id); };
@@ -918,6 +918,7 @@
       LOADED.quizzes = true;
       QUIZZES.forEach(function (q) { loadMeta(q.id); });
       renderQuizCards(); renderHero();
+      saveQuizCache();
     }).catch(function () {
       LOADED.quizzes = true;
       if (QUIZZES.length) { return; }
@@ -929,7 +930,7 @@
   function loadMeta(id) {
     if (META[id] && META[id].__loaded) { return; }
     api('meta', { quiz: id }).then(function (m) {
-      if (m && m.ok) { m.__loaded = 1; META[id] = m; renderQuizCards(); renderHero(); return; }
+      if (m && m.ok) { m.__loaded = 1; META[id] = m; renderQuizCards(); renderHero(); saveQuizCache(); return; }
       META[id] = Object.assign(META[id] || {}, { __err: 1 });
       renderQuizCards(); renderHero();
     }).catch(function () { META[id] = Object.assign(META[id] || {}, { __err: 1 }); renderQuizCards(); renderHero(); });
@@ -1872,12 +1873,29 @@
   if ($('bgBtn')) { $('bgBtn').onclick = openBgSheet; }
 
   /* ---------- boot ---------- */
+  /* the panel paints the last known quizzes and their details from this device before any
+     network call, so the real home screen is there at once and only the values change later. */
+  function saveQuizCache() {
+    try { localStorage.setItem(QZ_CACHE, JSON.stringify({ q: QUIZZES, m: META, quiz: QUIZ, at: Date.now() })); } catch (e) { }
+  }
+  function paintQuizCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(QZ_CACHE) || 'null');
+      if (!c || !c.q || !c.q.length) { return false; }
+      QUIZZES = c.q;
+      if (c.m) { META = c.m; }
+      if (c.quiz && !QUIZ) { QUIZ = c.quiz; }
+      LOADED.quizzes = true;          /* a real list, so the empty state is allowed to be false */
+      renderQuizCards(); renderHero();
+      return true;
+    } catch (e) { return false; }
+  }
   function paintCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
       if (!c || !c.rows) { return; }
       if (c.quizId && QUIZ && c.quizId !== QUIZ) { return; }
-      ROWS = c.rows; renderStats();
+      ROWS = c.rows; LOADED.rows = true; renderStats(); renderStudents();
       var lu = $('lastup'); if (lu) { lu.textContent = c.now ? ('آخر تحديث ' + t(c.now)) : ''; }
     } catch (e) { }
   }
@@ -1892,6 +1910,10 @@
     renderSettings();
     setNav('home');
     if (!SESS) { showSignIn(''); return; }
+    /* first paint is real content from the device, then the network refreshes it in place */
+    paintApp();
+    paintQuizCache();
+    paintCache();
     loadGis();
     var payload = { v: 0 };
     if (QUIZ) { payload.quiz = QUIZ; }
