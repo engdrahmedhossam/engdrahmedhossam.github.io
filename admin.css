@@ -388,3 +388,14 @@ html[data-theme="light"] .sk::after{background:linear-gradient(90deg,transparent
 .skrow{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh1);padding:var(--s3) var(--s4);margin-bottom:var(--s2);display:flex;align-items:center;gap:var(--s3)}
 .skq{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh1);padding:var(--s3) var(--s4) var(--s4);margin-bottom:var(--s2)}
 @media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
+
+/* ريفيو مضغوط: كارت قصير لكل سؤال، والتفاصيل تفتح بالضغط */
+.qitem .qv{display:block;width:100%;text-align:right;background:none;border:0;padding:0;font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qitem .qvh{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin-bottom:6px}
+.qitem .qvh .qn{margin:0}
+.qitem .qch{font-size:11px;font-weight:600;color:var(--brand-tx);background:var(--brand-soft);border-radius:999px;padding:4px 10px}
+.qitem .qt{display:block;font-size:13px;line-height:1.8;color:var(--tx);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qitem .qa{display:block;font-size:11.5px;line-height:1.7;color:var(--brand-tx);margin-top:4px}
+.qitem .qe{display:none;margin-top:var(--s3)}
+.qitem.open .qe{display:block}
+.qitem.open .qt,.qitem.open .qa{display:none}
