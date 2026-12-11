@@ -2229,6 +2229,58 @@
       return { ok: true, saw: 'إصدار صفحة الطالب مطابق (' + vBuild + ').' };
     }
 
+    /* ---------- فحوص جهة الطالب ---------- */
+    /* منشور الحالة العام هو ما تعتمد عليه صفحة الطالب لتعرف أن الكويز مفتوح */
+    function checkFeed() {
+      var url = String(window.QZ_STATE_URL || '');
+      if (!url) { return Promise.resolve({ ok: true, skip: true, saw: 'لا يوجد منشور عام للطلبة في هذا الإعداد.' }); }
+      return fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) { throw new Error('feed'); } return r.text(); })
+        .then(function (t) {
+          var i = t.indexOf('setResponse(');
+          var st = t.indexOf('{', i > -1 ? i : 0);
+          var en = t.lastIndexOf('}');
+          if (i < 0 || st < 0 || en < 0) { throw new Error('parse'); }
+          var obj = JSON.parse(t.slice(st, en + 1));
+          var cell = obj && obj.table && obj.table.rows && obj.table.rows[0] && obj.table.rows[0].c && obj.table.rows[0].c[0];
+          var raw = cell ? cell.v : null;
+          if (typeof raw !== 'string') { throw new Error('empty'); }
+          var s2 = JSON.parse(raw);
+          var open = ((s2 && s2.open) || []).filter(function (x) { return x && x.id; });
+          var mine = QUIZZES.filter(isOpen);
+          var ids = open.map(function (x) { return x.id; });
+          var missing = mine.filter(function (q) { return ids.indexOf(q.id) < 0; });
+          if (mine.length && missing.length) {
+            return { ok: false, saw: 'كويز مفتوح في اللوحة لا يظهر للطلبة في المنشور العام، فيرون «لا يوجد كويز».',
+                     fix: 'republish', steps: 'أطلب من الخادم إعادة نشر حالة الكويز المفتوح، ثم أعيد الفحص.' };
+          }
+          return { ok: true, saw: open.length ? ('الطلبة يرون ' + open.length + ' كويزًا مفتوحًا.') : 'لا يوجد كويز مفتوح الآن، وهذا ما يراه الطلبة أيضًا.' };
+        })
+        .catch(function () {
+          return { ok: false, saw: 'تعذّر قراءة منشور الحالة العام الذي تعتمد عليه صفحة الطالب.',
+                   fix: 'republish', steps: 'أطلب من الخادم إعادة نشر حالة الكويز، ثم أعيد قراءة المنشور.' };
+        });
+    }
+
+    /* محاولة بدأت ولم تُغلق: الطالب عالق أمام شاشة لا تعرف نهايتها */
+    function checkStuck(rows, meta) {
+      if (!rows || !rows.length) { return null; }
+      var mins = Number((meta && meta.minutes) || 0);
+      if (!(mins > 0)) { return null; }
+      var now = Math.floor(Date.now() / 1000);
+      var stuck = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i] || {};
+        if (r.status !== 'active') { continue; }
+        var st = Number(r.started || 0);
+        if (st && (now - st) > (mins * 60 + 900)) { stuck.push(r.name || r.attempt); }
+      }
+      if (!stuck.length) { return null; }
+      return { ok: false,
+               saw: stuck.length + ' محاولة بدأت وما زالت مفتوحة بعد انتهاء وقتها.',
+               steps: 'إغلاق محاولة طالب يغيّر نتيجته، فلا أفعله من تلقاء نفسي. إن كان الطالب واقفًا أمام شاشة خطأ فأغلق محاولته من شاشة الطلبة واطلب منه الدخول من جديد.' };
+    }
+
     function run() {
       var out = [];
       function add(id, name, r) {
@@ -2240,7 +2292,7 @@
       function safe(fn) {
         try { return fn() || {}; } catch (e) {
           return { ok: false, saw: 'تعذّر تنفيذ هذا الفحص.',
-                   steps: 'أعد الفحص. إن تكرر الأمر فأبلغ م. أحمد باسم هذا الفحص.' };
+                   steps: 'أعد الفحص. إن تكرر الأمر فافتح اللوحة من لينك جديد.' };
         }
       }
       add('panel', 'شاشات اللوحة', safe(checkPanel));
@@ -2284,7 +2336,7 @@
         }
         if (bad) {
           add('board', 'سجل المحاولات', { ok: false, saw: bad + ' صفًا في السجل بلا رقم محاولة أو بلا اسم.',
-                steps: 'افتح ملف السجلات وابحث عن الصفوف التي ينقصها الاسم أو رقم المحاولة، وأبلغ م. أحمد قبل أي تعديل.' });
+                steps: 'جرّبت إعادة قراءة السجل فبقي النقص. هذه الصفوف تحتاج تعديلًا في ملف السجلات نفسه، ولا أغيّر صفوفًا من تلقاء نفسي.' });
         } else {
           add('board', 'سجل المحاولات', { ok: true, saw: rows.length + ' محاولة في السجل، منها ' + active + ' قيد الحل و' + done + ' مسلّمة.' });
         }
@@ -2292,7 +2344,7 @@
           /* هذا هو العَرَض الذي أوقف أرقام اللوحة: صفوف بلا كويز، فلا يستطيع البطاقة أن يفصل محاولات الكويز */
           add('tagging', 'ربط المحاولات بالكويز', { ok: false,
                 saw: 'لا يوجد أي صف يحمل رقم الكويز، فلا تستطيع اللوحة فصل محاولات الكويز الحالي عن غيره.',
-                steps: 'هذا عيب في الجهة التي تكتب الصفوف. أبلغ م. أحمد ولا تعدّل أي صف بنفسك؛ الأرقام ستبدو صفرًا حتى يُصلح.' });
+                fix: 'quizids', steps: 'أطلب من الخادم ملء أرقام الكويز الناقصة في الصفوف القديمة دون حذف أو تعديل أي إجابة، ثم أعيد الفحص.' });
         } else if (rows.length) {
           add('tagging', 'ربط المحاولات بالكويز', { ok: true, saw: tagged + ' من ' + rows.length + ' محاولة تحمل رقم الكويز.' });
         }
@@ -2333,6 +2385,9 @@
         } else {
           add('meta', 'إعدادات الكويز', { ok: true, saw: Number(m.count) + ' سؤالًا لكل طالب، والمدة ' + Number(m.minutes) + ' دقيقة.' });
         }
+        var st2 = null;
+        try { st2 = checkStuck(ROWS, m); } catch (eSt) { st2 = null; }
+        if (st2) { add('stuck', 'محاولات عالقة', st2); }
         return null;
       }).then(function () {
         try { window.__stage = 'files'; } catch (e4) { }
@@ -2344,9 +2399,9 @@
       }).then(function (arr) {
         var html = arr[0], cfg = arr[1], ver = arr[2];
         if (!html) {
-          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'تعذّر فتح صفحة الطالب.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز. تحقق من اتصال الجوال ثم أعد الفحص؛ وإن تكرر الأمر فأبلغ م. أحمد.' });
+          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'تعذّر فتح صفحة الطالب.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز وأعدت الفحص. إن بقي الخطأ فالملف المنشور نفسه هو المشكلة، وهذا إصلاح نشر لا إصلاح جهاز.' });
         } else if (html.indexOf('app.js') < 0 || html.indexOf('quiz') < 0) {
-          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'الصفحة تُفتح لكنها لا تبدو صفحة الكويز المعتادة.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز. إن تكرر الأمر فأبلغ م. أحمد قبل إرسال اللينك للطلبة.' });
+          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'الصفحة تُفتح لكنها لا تبدو صفحة الكويز المعتادة.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز وأعدت الفحص. إن بقي الخطأ فالملف المنشور نفسه هو المشكلة، وهذا إصلاح نشر لا إصلاح جهاز.' });
         } else {
           add('studentpage', 'صفحة الطالب', { ok: true, saw: 'صفحة الطالب تُفتح وتحتوي عناصر الكويز.' });
         }
@@ -2355,6 +2410,18 @@
         } else {
           add('updates', 'تحديثات التطبيق', checkUpdates(cfg, ver));
         }
+        return null;
+      }).then(function () {
+        /* فحص لا يجوز أن يختفي: إن انكسر يُعلن نفسه بدل أن يُسقط سطرًا من التقرير */
+        try {
+          return Promise.resolve(checkFeed()).then(function (r) { return r; }, function (e) {
+            return { ok: false, saw: 'تعذّر فحص ما يراه الطلبة: ' + String((e && e.message) || e) };
+          });
+        } catch (e) {
+          return { ok: false, saw: 'تعذّر فحص ما يراه الطلبة: ' + String((e && e.message) || e) };
+        }
+      }).then(function (f) {
+        if (f) { add('feed', 'ما يراه الطلبة', f); }
         return null;
       }).then(function () {
         try { window.__stage = 'done'; } catch (e5) { }
@@ -2375,11 +2442,36 @@
       storage: function () {
         try { localStorage.removeItem(QZ_CACHE); } catch (e) { }
         try { localStorage.removeItem(CACHE_KEY); } catch (e) { }
-        return loadQuizzes().then(function () { paintApp(); return true; }).catch(function () { return true; });
+        return loadQuizzes().then(function () { paintApp(); })
+          .then(function () { return { text: 'أعدت ضبط البيانات المحفوظة على الجهاز وأعدت تحميلها من الخادم' }; })
+          .catch(function () { return { text: 'أعدت ضبط البيانات المحفوظة على الجهاز' }; });
       },
       resync: function () {
         LOADED.quizzes = false;
-        return loadQuizzes().then(function () { paintApp(); return true; }).catch(function () { return true; });
+        return loadQuizzes().then(function () { paintApp(); })
+          .then(function () { return { text: 'أعدت مزامنة قائمة الكويزات' }; })
+          .catch(function () { return { text: 'أعدت مزامنة قائمة الكويزات' }; });
+      },
+      /* إعادة نشر حالة الكويز: لا تمسّ صفًا ولا تغيّر كويزًا، فقط تُحدّث ما يراه الطلبة */
+      republish: function () {
+        return call('adminRepublishState', { quiz: QUIZ }).then(function (d) {
+          if (d && d.ok) { return { text: 'أعدت نشر حالة الكويز المفتوح للطلبة' }; }
+          return { text: '', tried: 'طلبت من الخادم إعادة نشر حالة الكويز فرفض الطلب' };
+        }).catch(function () {
+          return { text: '', tried: 'طلبت من الخادم إعادة نشر حالة الكويز فلم يستجب' };
+        });
+      },
+      /* إصلاح على الخادم: يملأ أرقام الكويز الناقصة في الصفوف القديمة فقط، ولا يحذف صفًا ولا يغيّر إجابة */
+      quizids: function () {
+        return call('adminRepairQuizIds', { quiz: QUIZ }).then(function (d) {
+          if (d && d.ok) {
+            var n = Number(d.changed || d.fixed || 0);
+            return { text: n > 0 ? ('ربطت ' + n + ' محاولة قديمة بالكويز') : 'لا يوجد ما يحتاج ربطًا في السجل' };
+          }
+          return { text: '', tried: 'طلبت من الخادم ملء أرقام الكويز الناقصة فرفض الطلب' };
+        }).catch(function () {
+          return { text: '', tried: 'طلبت من الخادم ملء أرقام الكويز الناقصة فلم يستجب' };
+        });
       },
       worker: function () {
         if (!('serviceWorker' in navigator)) { return Promise.resolve(true); }
@@ -2406,16 +2498,20 @@
     };
 
     function applySafeFixes(checks) {
-      var done = [];
+      var items = [], tried = [];
       var chain = Promise.resolve();
       checks.forEach(function (c) {
         if (c.ok || !c.fix || !FIXES[c.fix]) { return; }
-        if (c.fix === 'reload') { return; }
+        if (c.fix === 'reload') { return; }   /* إعادة التحميل لا تُنفَّذ تلقائيًا: قد تكون في منتصف كتابة */
         chain = chain.then(function () {
-          return FIXES[c.fix]().then(function () { done.push(c.name); });
+          return FIXES[c.fix]().then(function (r) {
+            r = r || {};
+            if (r.text) { items.push({ id: c.id, text: r.text }); }
+            if (r.tried) { tried.push(r.tried); }
+          });
         });
       });
-      return chain.then(function () { return done; });
+      return chain.then(function () { return { items: items, tried: tried }; });
     }
 
     /* ================= العرض ================= */
@@ -2427,25 +2523,26 @@
     function verdict(res) {
       var bad = res.checks.filter(function (c) { return !c.ok && !c.skip; });
       var n = res.checks.length;
-      var head = bad.length
-        ? ('لم أستطع حل كل شيء: ' + bad.length + ' من ' + n + ' يحتاج تدخلك.')
-        : ('تم حل المشكلة');
-      var sub = bad.length
-        ? 'الفحوص السليمة: ' + (n - bad.length) + ' من ' + n + '. الخطوات المطلوبة تحت كل فحص.'
-        : ('فحصت ' + n + ' عنصرًا وكلها سليمة، ولا يحتاج النظام أي إجراء منك الآن.');
-      return { head: head, sub: sub, bad: bad, ok: !bad.length };
+      /* سطر واحد: ما أُصلح، أو ما لم يُصلح */
+      if (!bad.length) {
+        return { head: 'تم حل المشكلة', sub: 'فحصت ' + n + ' عنصرًا وكلها سليمة.', bad: bad, ok: true };
+      }
+      var names = bad.map(function (c) { return c.name; });
+      return { head: 'لم أستطع إصلاح: ' + names.join('، '),
+               sub: 'الفحوص السليمة ' + (n - bad.length) + ' من ' + n + '.', bad: bad, ok: false };
     }
 
     function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-    function render(res, fixed) {
+    function render(res, fixed, tried) {
       var box = $('stList');
       var sum = $('stSummary');
       if (!box || !sum) { return; }
       var v = verdict(res);
       sum.innerHTML = '<b style="display:block;font-size:15px;margin-bottom:4px;color:' + (v.ok ? 'var(--ok, #2f9e6e)' : 'var(--b-warn, #b8801a)') + '">' + esc2(v.head) + '</b> ' +
-        '<span style="display:block;font-size:12px;line-height:1.9">' + esc2(v.sub) + ' ' +
-        (fixed && fixed.length ? (' أصلحت تلقائيًا: ' + esc2(fixed.join('، ')) + '.') : '') + '</span>';
+        '<span style="display:block;font-size:12px;line-height:1.9">' + esc2(v.sub) +
+        (fixed && fixed.length ? ('<br> أصلحت: ' + esc2(fixed.join('، ')) + '.') : '') +
+        (tried && tried.length ? ('<br> جرّبت: ' + esc2(tried.join('، ')) + '.') : '') + '</span>';
       var h = '';
       res.checks.forEach(function (c) {
         h += '<div class="row" style="align-items:flex-start;gap:10px">' +
@@ -2472,12 +2569,22 @@
       if (sum) { sum.textContent = 'جارٍ فحص النظام…'; }
       if (list) { list.innerHTML = ''; }
       run().then(function (res) {
-        return applySafeFixes(res.checks).then(function (fixed) {
-          if (fixed && fixed.length) { return run().then(function (r2) { return { r: r2, fixed: fixed }; }); }
-          return { r: res, fixed: [] };
+        return applySafeFixes(res.checks).then(function (fx) {
+          fx = fx || { items: [], tried: [] };
+          if (!fx.items.length) { return { r: res, fixed: [], tried: fx.tried }; }
+          /* لا نُعلن إصلاحًا إلا إذا اختفى العَرَض في الفحص التالي: الإصلاح يُقاس بأثره لا برده */
+          return run().then(function (r2) {
+            var okNow = {};
+            r2.checks.forEach(function (c) { if (c.ok) { okNow[c.id] = 1; } });
+            var fixed = [], tried = (fx.tried || []).slice();
+            fx.items.forEach(function (it) {
+              if (okNow[it.id]) { fixed.push(it.text); } else { tried.push(it.text); }
+            });
+            return { r: r2, fixed: fixed, tried: tried };
+          });
         });
       }).then(function (o) {
-        render(o.r, o.fixed);
+        render(o.r, o.fixed, o.tried);
         busy(false);
       }).catch(function () {
         busy(false);
