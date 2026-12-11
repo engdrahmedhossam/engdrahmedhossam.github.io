@@ -147,7 +147,20 @@
     });
   }
 
-  function err(m) { $('err0').textContent = m || ''; }
+  function err(m, tone) {
+    var e = $('err0'); if (!e) { return; }
+    e.textContent = m || '';
+    e.style.color = tone === 'wait' ? 'var(--tx3)' : (tone === 'warn' ? 'var(--b-warn)' : '');
+  }
+  /* the last thing this phone saw when entering: kept so a failure can be described exactly
+     instead of guessed at, and never shown to the student as a code */
+  function diag(kind, d) {
+    try {
+      var rec = { at: Date.now(), kind: kind, quiz: S_quiz, did: S_did, group: S_group,
+                  name: (($('name') || {}).value || ''), resp: d ? JSON.stringify(d).slice(0, 400) : '' };
+      localStorage.setItem('qz_last_start', JSON.stringify(rec));
+    } catch (e) { }
+  }
 
   /* one screen at a time, always. entry, quiz, done, soon, locked, wrongs never share
      the page, and nothing from the entry form can flash back during the quiz. */
@@ -399,36 +412,54 @@
     return true;
   }
 
+  /* الدخول: كل محاولة تحمل نفس بصمة الجهاز، فإعادة المحاولة تُكمل المحاولة المسجلة
+     ولا تُنشئ محاولة ثانية. والرسالة تقول الحقيقة: انتظار ليس خطأ، ورفض ليس انقطاع نت. */
   function startGo(n, tries) {
-    api('start', { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz }).then(function (d) {
+    var payload = { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz };
+    api('start', payload).then(function (d) {
       if (!d || !d.ok) {
         if (d && d.busy && tries < 60) {
           S.busy = true; $('startBtn').textContent = t('joining');
+          err('الخدمة مشغولة دلوقتي — بنحاول تاني (' + (tries + 1) + '). متقفلش الصفحة.', 'wait');
           setTimeout(function () { startGo(n, tries + 1); }, 700 + Math.random() * 1600);
           return;
         }
-        err((d && d.error) || t('errNet'));
+        /* رفض من غير سبب: نحاول مرة واحدة كمان بنفس البصمة (تُكمل المحاولة نفسها لو موجودة) */
+        if (tries < 1) {
+          S.busy = true; $('startBtn').textContent = t('joining');
+          err('الخدمة ما فتحتش الكويز — بنحاول تاني بنفس المحاولة.', 'wait');
+          setTimeout(function () { startGo(n, tries + 1); }, 1200);
+          return;
+        }
+        diag('refused', d);
         S.busy = false;
         $('startBtn').disabled = false;
-        $('startBtn').textContent = t('start');
+        $('startBtn').textContent = 'جرّب تاني';
+        if (d && d.error) { err(d.error, 'warn'); return; }
+        err('الخدمة رفضت الدخول ومقولتش السبب. اضغط «جرّب تاني»، ولو حصل تاني بلّغ المعيد.', 'warn');
         return;
       }
+      diag('ok', { attempt: d.attempt });
+      err('');
       applyStart(d, n);
     }).catch(function (e) {
       /* a stalled request is not a busy server: stop, say so, and give him the button back */
       if (e && e.to) {
+        diag('timeout', { tries: tries });
         S.busy = false;
         $('startBtn').disabled = false;
         $('startBtn').textContent = 'جرّب تاني';
-        err('مفيش رد من السيرفر. اتأكد من النت واضغط «جرّب تاني».');
+        err('مفيش رد من السيرفر. اتأكد من النت واضغط «جرّب تاني».', 'warn');
         return;
       }
       if (tries < 4) {
         S.busy = true; $('startBtn').textContent = t('joining');
+        err('النت بيفصل — بنحاول تاني (' + (tries + 1) + ' من 4). متقفلش الصفحة.', 'wait');
         setTimeout(function () { startGo(n, tries + 1); }, 900 + Math.random() * 1800);
         return;
       }
-      err(t('errNet'));
+      diag('net', { tries: tries });
+      err(t('errNet') + ' — لو حصل تاني بلّغ المعيد.', 'warn');
       S.busy = false;
       $('startBtn').disabled = false;
       $('startBtn').textContent = 'جرّب تاني';
