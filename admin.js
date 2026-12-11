@@ -1521,7 +1521,11 @@
       if (!ch) { $('extractMsg').textContent = 'اكتب الفصل أو الصفحات: «الفصل الأول» أو «١٩» أو «من الفصل 6 إلى 10».'; return; }
       var gtype = $('genType').value, glevel = $('genLevel').value;
       var b = this; b.disabled = true; b.textContent = 'بنولّد الأسئلة…';
-      var all = [], seen = {}, k = 0, total = 1, diag = null, first = true, errs = [], pass = 0, CAP = 100;
+      /* العدد الذي يطلبه هو عدد الأسئلة التي تُولَّد، لا رقم يختاره الباني */
+      var wantRaw = String(($('genCount') || {}).value || '').replace(/[^\d]/g, '');
+      var want = Math.max(5, Math.min(300, Number(wantRaw) || 40));
+      if ($('genCount')) { $('genCount').value = String(want); }
+      var all = [], seen = {}, k = 0, total = 1, diag = null, first = true, errs = [], pass = 0, CAP = want;
       $('extractMsg').textContent = '';
       $('genProg').textContent = 'ببدأ…';
       function addQs(qs) {
@@ -1552,7 +1556,7 @@
           var qs = r.questions || [];
           if (!qs.length && r.err) { errs.push(String(r.err).slice(0, 30)); }
           addQs(qs);
-          $('genProg').textContent = 'ولّدت ' + all.length + ' سؤال…';
+          $('genProg').textContent = 'ولّدت ' + all.length + ' من ' + want + ' سؤال…';
           k++;
           return loop();
         });
@@ -1567,7 +1571,7 @@
           return;
         }
         all.forEach(function (q, i3) { q.n = i3 + 1; });
-        $('genProg').textContent = 'تم: ' + all.length + ' سؤال';
+        $('genProg').textContent = 'تم: ' + all.length + ' من ' + want + ' سؤال';
         $('extractMsg').textContent = 'راجع كل سؤال وعدّل أو اشيل اللي مش عاجبك، وبعدها انشر.';
         draft = { count: all.length, questions: all, sliced: true };
         renderReview(draft);
