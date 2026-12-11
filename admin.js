@@ -220,7 +220,7 @@
     if (!b) { return; }
     var dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (!br.width) { return; }
-    var w = Math.round(br.width * 0.91);          /* the oval is 0.91 of the item slot, as measured */
+    var w = Math.round(br.width * 0.95);          /* the pill is 0.95 of the item slot, so it never touches the bar's edge */
     /* vertically it wraps the icon and the label themselves, so it can never clip the text */
     var ic = b.querySelector('svg'), lb = b.querySelector('span');
     var top = br.top, bot = br.bottom;
@@ -229,16 +229,18 @@
       top = Math.min(ir.top, lr.top);
       bot = Math.max(ir.bottom, lr.bottom);
     }
-    /* the oval is exactly the item slot: the row is only as tall as the icon and the label,
-       so anything taller would sit under the text or spill into the home-indicator area */
-    var h = Math.round(br.height);
+    /* icon-only bar: the pill is a soft slab behind the icon, 0.63 of the row tall and
+       a little narrower than the item slot, centred on it. Measured from the reference. */
+    var h = Math.round(br.height * 0.63);
     ind.style.width = w + 'px';
     ind.style.height = h + 'px';
-    ind.style.top = Math.round(br.top - dr.top) + 'px';
+    ind.style.top = Math.round(br.top - dr.top + (br.height - h) / 2) + 'px';
     ind.style.transform = 'translateX(' + Math.round(br.left - dr.left + (br.width - w) / 2) + 'px)';
     ind.style.opacity = '1';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) {
+    var lb = b.querySelector('span');
+    if (lb) { var nm = String(lb.textContent || '').trim(); if (nm) { b.setAttribute('aria-label', nm); b.setAttribute('title', nm); } }
     b.onclick = function () { setNav(b.getAttribute('data-nav')); };
   });
   window.addEventListener('resize', function () { dockInd(); });
