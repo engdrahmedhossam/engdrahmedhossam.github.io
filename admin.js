@@ -378,6 +378,7 @@
     for (var i = 0; i < QUIZZES.length; i++) { if (QUIZZES[i].id === QUIZ) { q = QUIZZES[i]; } }
     var title = (m.title || (q && q.title) || '').trim();
     if (!title) {
+      if (!LOADED.quizzes) { return; }   /* still loading: the skeleton stays, nothing else is painted */
       var h0 = '<div class="hero"><div class="top"><div><h2>مفيش كويز لسه</h2>' +
         '<div class="facts">ابدأ كويز جديد من هنا، والطلبة هيشوفوه على طول بعد النشر.</div></div></div>' +
         '<div class="cta"><button class="btn full" id="heroNew" type="button">انشر كويز جديد</button></div></div>';
@@ -946,10 +947,14 @@
       saveQuizCache();
     }).catch(function () {
       LOADED.quizzes = true;
+      renderHero();
       if (QUIZZES.length) { return; }
       var qs = $('quizSub'); if (qs) { qs.textContent = 'مش قادر أجيب الكويزات — جرّب تحديث الصفحة'; }
       var qb = $('quizCards');
       if (qb && !qb.querySelector('.qcard')) { qb.innerHTML = '<div class="empty"><b>مش قادر أجيب الكويزات</b><span>السيرفر ما ردّش — اسحب الصفحة تحت لتحديث.</span></div>'; }
+    }).then(function () {
+      /* one paint, once the list is known: the home screen never appears half filled and then moves */
+      paintApp();
     });
   }
   function loadMeta(id) {
@@ -1936,16 +1941,18 @@
     renderSettings();
     setNav('home');
     if (!SESS) { showSignIn(''); return; }
-    /* first paint is real content from the device, then the network refreshes it in place */
-    paintApp();
-    paintQuizCache();
-    if (hasStoredSession()) { paintCache(); }
-    loadGis();
+    /* first paint is real content from the device, then the network refreshes it in place.
+       with no cached list the boot skeleton stays until the quiz list is known, so nothing jumps. */
+    var hadCache = paintQuizCache();
+    if (hadCache) {
+      paintApp();
+      if (hasStoredSession()) { paintCache(); }
+    }
+    /* the google button script is fetched only if the sign-in screen is actually reached */
     var payload = { v: 0 };
     if (QUIZ) { payload.quiz = QUIZ; }
     api('adminTick', payload).then(function (d) {
       if (!d || !d.ok) { showSignIn('الجلسة انتهت — ادخل تاني بحساب جوجل.'); return; }
-      paintApp();
       V = d.v || 0;
       applyRows(d, false);
       loadQuizzes(); loadBooks();
