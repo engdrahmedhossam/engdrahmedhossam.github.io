@@ -221,7 +221,10 @@
     var dr = d.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (!br.width) { return; }
     var w = Math.round(br.width * 0.91);          /* the oval is 0.91 of the item slot, as measured */
+    var h = Math.round(br.height * 0.83);         /* and 0.83 of the item slot tall, from the button's own rect */
     ind.style.width = w + 'px';
+    ind.style.height = h + 'px';
+    ind.style.top = Math.round(br.top - dr.top + (br.height - h) / 2) + 'px';
     ind.style.transform = 'translateX(' + Math.round(br.left - dr.left + (br.width - w) / 2) + 'px)';
     ind.style.opacity = '1';
   }
