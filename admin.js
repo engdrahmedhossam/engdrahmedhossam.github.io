@@ -1026,9 +1026,12 @@
     var map = {
       auth: 'الجلسة خلصت — سجّل دخول تاني.',
       device: 'الجهاز مش مربوط باللوحة.',
-      not_found: 'الكويز مش موجود.',
-      server: 'مشكلة في السيرفر — جرّب تاني.'
+      not_found: 'الكويز مش موجود.'
     };
+    if (e === 'server') {
+      var d = String((r && (r.detail || r.details)) || '').trim();
+      return d ? ('مشكلة في السيرفر: ' + d) : 'مشكلة في السيرفر — جرّب تاني.';
+    }
     return map[e] || ('مش قادر: ' + (e || 'حاول تاني'));
   }
   /* the button asks the server, then re-reads the quiz list and lets THAT decide the badge.
@@ -1047,9 +1050,9 @@
     api('adminClose', { on: !want, quiz: id, quizId: id }).then(function (r) {
       if (!r || r.ok === false) {
         back();
-        var why = qErrText(r);
-        toast(why, 1);
-        if (done) { done(false, why); }
+        var emsg = qErrText(r);
+        toast(emsg, 1);
+        if (done) { done(false, emsg); }
         return;
       }
       api('quizzes').then(function (j) {
@@ -1537,27 +1540,56 @@
       var wantRaw = String(($('genCount') || {}).value || '').replace(/[^\d]/g, '');
       var want = Math.max(5, Math.min(300, Number(wantRaw) || 40));
       if ($('genCount')) { $('genCount').value = String(want); }
-      var all = [], seen = {}, k = 0, total = 1, diag = null, first = true, errs = [], pass = 0, CAP = want;
-      $('extractMsg').textContent = '';
-      $('genProg').textContent = 'ببدأ…';
+      var all = [], seen = {}, k = 0, total = 1, diag = null, first = true, errs = [], sweeps = 0, lastLen = -1, CAP = want, bad = 0, temp = 0.5;
+      /* سؤال بلا نص أو بأقل من اختيارين مش سؤال: ميتحطش في القائمة أصلًا */
+      function usable(q) {
+        var txt = String((q && (q.q != null ? q.q : (q.text != null ? q.text : q.question))) || '').trim();
+        var tp = String((q && (q.t || q.type)) || 'mcq');
+        var os = (q && (q.o || q.options)) || [];
+        var real = 0;
+        for (var i4 = 0; i4 < os.length; i4++) {
+          var o = os[i4];
+          var so = (o && typeof o === 'object') ? String(o.t != null ? o.t : (o.text != null ? o.text : '')) : String(o == null ? '' : o);
+          if (so.trim().length >= 2) { real++; }
+        }
+        /* نص قصير أو اختيارات من حرف واحد = قالب فاضي، مش سؤال */
+        if (txt.length < 15) { return false; }
+        if (tp !== 'essay' && real < 2) { return false; }
+        return true;
+      }
+      /* الخادم ممكن يرجّع الاختيارات كائنات: نوحّدها نصوص قبل العرض */
+      function tidy(q) {
+        var txt = String((q.q != null ? q.q : (q.text != null ? q.text : q.question)) || '').trim();
+        var tp = String(q.t || q.type || 'mcq');
+        if (tp !== 'essay' && tp !== 'tf') { tp = 'mcq'; }
+        var os = (q.o || q.options || []).map(function (o) {
+          return (o && typeof o === 'object') ? String(o.t != null ? o.t : (o.text != null ? o.text : '')).trim() : String(o == null ? '' : o).trim();
+        });
+        var a = (q.a != null ? q.a : (q.k != null ? q.k : -1));
+        return { q: txt, o: os, a: Number(a), t: tp, e: String(q.e || q.explain || '').trim(), k: String(q.kd || '').trim() };
+      }
       function addQs(qs) {
+        var added = 0;
         for (var i2 = 0; i2 < qs.length; i2++) {
           var q = qs[i2];
-          var key = String(q.q || '').replace(/[^\u0621-\u064Aa-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+          if (!usable(q)) { bad++; continue; }
+          var tq = tidy(q);
+          var key = String(tq.q).replace(/[^\u0621-\u064Aa-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
           if (!key || seen[key]) { continue; }
-          seen[key] = 1; all.push(q);
+          seen[key] = 1; all.push(tq); added++;
           if (all.length >= CAP) { break; }
         }
+        return added;
       }
       function loop() {
         if (all.length >= CAP) { return Promise.resolve('cap'); }
         if (k >= total) {
-          pass++;
-          if (pass > 1) { return Promise.resolve('short'); }
-          k = 0;
+          sweeps++;
+          if (sweeps > 6 || all.length === lastLen) { return Promise.resolve('short'); }
+          lastLen = all.length; k = 0; temp = 0.85;
         }
         var per = Math.max(3, Math.min(10, CAP - all.length));
-        return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, opts: { per: per, type: gtype, level: glevel, temp: (pass === 0 ? 0.5 : 0.85) } }).then(function (r) {
+        return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, opts: { per: per, type: gtype, level: glevel, temp: temp } }).then(function (r) {
           if (!r || !r.ok) { errs.push(String((r && r.error) || 'gen').slice(0, 30)); k++; return loop(); }
           if (first) {
             first = false; diag = r.diag || null;
@@ -1578,13 +1610,20 @@
         if (st === 'noslice') { $('genProg').textContent = ''; $('extractMsg').textContent = whyEmpty({ sliced: false, diag: diag }, ch, gtype, glevel); return; }
         if (!all.length) {
           $('genProg').textContent = '';
+          if (bad) { $('extractMsg').textContent = 'التوليد رجّع ' + bad + ' سؤال ناقص (نص قصير أو اختيارات فاضية) — مفيش حاجة اتضافت. جرّب فصل تاني أو كتاب تاني.'; return; }
           if (errs.length) { $('extractMsg').textContent = 'خدمة التوليد مشغولة دلوقتي (' + errs[0] + '). دوس «ولّد الأسئلة» تاني بعد دقيقة.'; return; }
           $('extractMsg').textContent = whyEmpty({ sliced: true, diag: diag, gen: { made: 0 } }, ch, gtype, glevel);
           return;
         }
         all.forEach(function (q, i3) { q.n = i3 + 1; });
+        /* السطر بيقول اللي اتولد فعلًا، مش اللي اتطلب */
         $('genProg').textContent = 'تم: ' + all.length + ' من ' + want + ' سؤال';
-        $('extractMsg').textContent = 'راجع كل سؤال وعدّل أو اشيل اللي مش عاجبك، وبعدها انشر.';
+        if (all.length < want) {
+          $('extractMsg').textContent = 'التوليد وقف عند ' + all.length + ' من ' + want + ' سؤال — الفصل مش كفاية للعدد ده. جرّب فصل تاني أو عدد أقل.' +
+            (bad ? (' و' + bad + ' سؤال رجع ناقص واتشال.') : '');
+        } else {
+          $('extractMsg').textContent = 'راجع كل سؤال وعدّل أو اشيل اللي مش عاجبك، وبعدها انشر.' + (bad ? (' (' + bad + ' سؤال رجع ناقص واتشال.)') : '');
+        }
         draft = { count: all.length, questions: all, sliced: true };
         renderReview(draft);
       }).catch(function (e) {
@@ -1646,14 +1685,22 @@
       if (bad.length) { $('pubMsg').textContent = 'في ' + bad.length + ' سؤال ناقص (نص أو اختيارات أو الإجابة الصح).'; return; }
       var perRaw = String($('perA').value || '').replace(/[^\d]/g, '');
       var perN = Number(perRaw);
-      if (perRaw && !(perN >= 5 && perN <= 50)) { $('pubMsg').textContent = 'عدد الأسئلة لكل طالب لازم يكون من 5 لـ 50.'; return; }
-      if (perN && perN > qs.length) { $('pubMsg').textContent = 'عدد الأسئلة لكل طالب (' + perN + ') أكبر من المتاح (' + qs.length + ').'; return; }
+      var clamped = '';
+      /* رقمه هو الأساس، لكن مفيش رقم يمنع النشر: بنعدّله ونقول له، ولا بنرمي إيرور */
+      if (perRaw && perN > qs.length) { perN = qs.length; clamped = 'البنك فيه ' + qs.length + ' سؤال، فهياخد كلهم.'; }
+      if (perRaw && perN > 0 && perN < 5) { perN = Math.min(5, qs.length); clamped = 'أقل عدد مسموح 5 لكل طالب.'; }
+      if (perRaw && !(perN > 0)) { perN = 0; }
+      if (clamped) { $('perA').value = String(perN); $('pubMsg').textContent = clamped; }
       var b = this; b.disabled = true; b.textContent = 'بنشر…';
+      var perV = Number($('perA').value.trim()) || 0, minV = Number($('minsA').value.trim()) || 0;
       api('publish', {
         questions: qs,
+        /* نفس الإعدادات مرتين: جوه meta وبرّه، عشان أي شكل الخادم بيقراه يوصله */
+        title: $('newTitle').value.trim(), sub: $('newSub').value.trim(),
+        perAttempt: perV, minutes: minV, chapter: ($('chNo').value || '').trim(),
         meta: {
           title: $('newTitle').value.trim(), sub: $('newSub').value.trim(),
-          perAttempt: Number($('perA').value.trim()) || 0, minutes: Number($('minsA').value.trim()) || 0,
+          perAttempt: perV, minutes: minV,
           chapter: ($('chNo').value || '').trim()
         }
       }).then(function (r) {
