@@ -161,6 +161,18 @@
   }
 
   /* ---------- api ---------- */
+  /* الخادم صار يرسل السبب الحقيقي مع الفشل: نعرض السبب، ولا نعرض كودًا مجردًا */
+  function why(r, fallback) {
+    if (!r) { return fallback || 'مفيش رد من الخادم'; }
+    var d = r.detail || r.details || r.why || r.message || '';
+    if (d && typeof d === 'object' && d.message) { d = d.message; }
+    if (Array.isArray(d)) { d = d.join('، '); }
+    d = String(d || '').trim();
+    if (d) { return d; }
+    var e = String(r.error || '').trim();
+    if (e && e !== 'server') { return e; }
+    return fallback || 'الخادم رفض الطلب من غير تفصيل';
+  }
   function api(action, payload) {
     var body = Object.assign({ action: action, admin: SESS }, payload || {});
     body.did = DEV;
@@ -786,7 +798,7 @@
         btn.disabled = true;
         api('essayMark', { attempt: a, marks: marks }).then(function (r) {
           if (r && r.ok) { DET[a] = null; api('adminWrongs', { attempt: a }).then(function (dd) { DET[a] = dd; fillDet(a); }); }
-          else { btn.disabled = false; alert('مش قادر أسجل التصحيح: ' + ((r && r.error) || 'خطأ')); }
+          else { btn.disabled = false; alert('مش قادر أسجل التصحيح: ' + why(r, 'خطأ')); }
         }).catch(function () { btn.disabled = false; alert('مشكلة في الاتصال.'); });
       };
     });
@@ -1300,7 +1312,7 @@
       api('quizRename', { id: id, title: t }).then(function (r) {
         b.disabled = false; b.textContent = 'حفظ الاسم';
         if (r && r.ok) { q.title = t; renderQuizCards(); renderHero(); $('qMsg').textContent = 'اتحفظ الاسم.'; }
-        else { $('qMsg').textContent = 'مش قادر أغيّر الاسم: ' + ((r && r.error) || 'خطأ'); }
+        else { $('qMsg').textContent = 'مش قادر أغيّر الاسم: ' + why(r, 'خطأ'); }
       }).catch(function () { b.disabled = false; b.textContent = 'حفظ الاسم'; $('qMsg').textContent = 'مشكلة في الاتصال.'; });
     };
     $('qSched').onclick = function () {
@@ -1313,7 +1325,7 @@
         b.disabled = false; b.textContent = 'احفظ المواعيد';
         if (r && r.ok) {
           $('qMsg').textContent = 'اتحفظت المواعيد' + (o ? (' · يفتح ' + hm(o)) : '') + (c ? (' · يقفل ' + hm(c)) : '') + '.';
-        } else { $('qMsg').textContent = 'مش قادر أحفظ المواعيد: ' + ((r && r.error) || 'خطأ'); }
+        } else { $('qMsg').textContent = 'مش قادر أحفظ المواعيد: ' + why(r, 'خطأ'); }
       }).catch(function () { b.disabled = false; b.textContent = 'احفظ المواعيد'; $('qMsg').textContent = 'مشكلة في الاتصال.'; });
     };
     api('schedGet', { quiz: id }).then(function (j) {
@@ -1482,7 +1494,7 @@
     if (!go) { return; }
     api('bookDel', { id: id }).then(function (r) {
       if (r && r.ok) { var m = $('bookMsg'); if (m) { m.textContent = 'اتمسح: ' + bk.name; } loadBooks(); }
-      else { var m2 = $('bookMsg'); if (m2) { m2.textContent = 'مش قادر أمسحه: ' + ((r && r.error) || 'خطأ'); } }
+      else { var m2 = $('bookMsg'); if (m2) { m2.textContent = 'مش قادر أمسحه: ' + why(r, 'خطأ'); } }
     }).catch(function () { var m3 = $('bookMsg'); if (m3) { m3.textContent = 'مشكلة في الاتصال — الكتاب زي ما هو.'; } });
   }
   if ($('bookSel')) { $('bookSel').onchange = showBook; }
@@ -1499,7 +1511,7 @@
         var b64 = String(fr.result || '').split(',')[1] || '';
         api('bookAdd', { name: nm, data: b64 }).then(function (r) {
           b.disabled = false; b.textContent = 'احفظ الكتاب في مكتبتي';
-          if (!r || !r.ok) { $('bookMsg').textContent = 'مش قادر أحفظ الكتاب: ' + ((r && r.error) || 'خطأ'); return; }
+          if (!r || !r.ok) { $('bookMsg').textContent = 'مش قادر أحفظ الكتاب: ' + why(r, 'خطأ'); return; }
           $('bookMsg').textContent = 'اتحفظ: ' + (r.book.name || nm) + ' — ' + (r.book.chapters || []).length + ' فصل.';
           $('bookFile').value = ''; $('bookName').value = '';
           loadBooks();
@@ -1646,8 +1658,11 @@
         }
       }).then(function (r) {
         b.disabled = false; b.textContent = 'انشر الكويز';
-        if (!r || !r.ok) { $('pubMsg').textContent = 'مش قادر أنشر: ' + ((r && (r.error || (r.details && r.details.join(', ')))) || 'خطأ'); return; }
-        $('pubMsg').textContent = 'تم النشر: ' + r.count + ' سؤال، ' + r.perAttempt + ' لكل طالب.';
+        if (!r || !r.ok) { $('pubMsg').textContent = 'مش قادر أنشر: ' + why(r, 'خطأ'); return; }
+        /* الخادم قد لا يرجّع الأعداد: نأخذها من اللي أدخله هو، ولا نطبع undefined */
+        var nQ = Number(r.count || r.questions || qs.length) || qs.length;
+        var nP = Number(r.perAttempt || r.per || 0) || Number($('perA').value.trim()) || 0;
+        $('pubMsg').textContent = 'تم النشر: ' + nQ + ' سؤال' + (nP ? '، ' + nP + ' لكل طالب.' : '.');
         $('reviewWrap').hidden = true; $('reviewList').innerHTML = ''; draft = null;
         api('quizzes').then(function (qj) {
           if (qj && qj.ok && qj.liveId) {
@@ -2036,6 +2051,8 @@
         ids: ['meta'] },
       { k: ['الكويز مقفول', 'مقفول', 'قفل', 'اغلقت'],
         ids: ['quizstate', 'feed'] },
+      { k: ['مش قادر انشر', 'مش بينشر', 'فشل النشر', 'الكويز مش بيتنشر', 'مش عارف انشر', 'خطا في النشر', 'مش راضي ينشر'],
+        ids: ['health', 'quizlist'] },
       { k: ['الشيت', 'السجل', 'الملف', 'الصفوف'],
         ids: ['board', 'tagging'] }
     ];
@@ -2186,6 +2203,19 @@
 
     /* ---------- فحوص جهة الطالب ---------- */
     /* منشور الحالة العام هو ما تعتمد عليه صفحة الطالب لتعرف أن الكويز مفتوح */
+    /* آخر خطأ على الخادم: نداء عام للقراءة فقط، يقول ما الذي انكسر فعلًا */
+    function checkHealth(h) {
+      if (!h) { return { ok: true, skip: true, saw: 'الخادم ما رجعش تفاصيل آخر خطأ.' }; }
+      var le = h.lastErr || h.error || null;
+      var msg = '';
+      if (le && typeof le === 'object') { msg = String(le.message || le.err || '').trim(); }
+      else if (typeof le === 'string') { msg = le.trim(); }
+      if (!msg) { return { ok: true, saw: 'مفيش أخطاء مسجلة على الخادم.' }; }
+      if (msg.length > 160) { msg = msg.slice(0, 160) + '…'; }
+      return { ok: false, saw: msg,
+               steps: 'ده السبب الحقيقي اللي رجع من الخادم، ومش عيب في جهازك.' };
+    }
+
     function checkFeed() {
       var url = String(window.QZ_STATE_URL || '');
       if (!url) { return Promise.resolve({ ok: true, skip: true, saw: 'لا يوجد منشور عام للطلبة في هذا الإعداد.' }); }
@@ -2365,6 +2395,12 @@
         } else {
           add('updates', 'تحديثات التطبيق', checkUpdates(cfg, ver));
         }
+        return null;
+      }).then(function () {
+        /* آخر خطأ سجله الخادم: نقرأه قبل أن نخمّن سبب أي فشل */
+        return call('health', {}).catch(function () { return null; });
+      }).then(function (h) {
+        try { add('health', 'آخر خطأ على الخادم', checkHealth(h)); } catch (eH) { }
         return null;
       }).then(function () {
         /* فحص لا يجوز أن يختفي: إن انكسر يُعلن نفسه بدل أن يُسقط سطرًا من التقرير */
