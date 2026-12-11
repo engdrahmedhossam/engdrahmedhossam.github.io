@@ -147,6 +147,8 @@
     });
   }
 
+  /* a blocked student is told nothing about the cause: no name clash, no device, no gate */
+  var MSG_BLOCKED = 'فيه مشكلة، كلّم الباشمهندس أحمد';
   function err(m, tone) {
     var e = $('err0'); if (!e) { return; }
     e.textContent = m || '';
@@ -402,7 +404,7 @@
       if (S.attempt || S.busy) { return; }
       /* the server knows him but refuses to put him back: say why, right on the
          entry screen, instead of pretending nothing happened */
-      if (d && d.ok === false) { err(d.error || 'مش قادر أرجّعك لنفس المحاولة. اكتب اسمك واضغط دخول.'); return; }
+      if (d && d.ok === false) { err(MSG_BLOCKED); return; }
       if (d && d.ok && d.locked) { try { showLocked(d.why); } catch (eL) { err(d.why || ''); } return; }
       if (!d || !d.ok || !d.resumed) { return; }
       applyStart(d, who.name);
@@ -435,8 +437,7 @@
         S.busy = false;
         $('startBtn').disabled = false;
         $('startBtn').textContent = 'جرّب تاني';
-        if (d && d.error) { err(d.error, 'warn'); return; }
-        err('الخدمة رفضت الدخول ومقولتش السبب. اضغط «جرّب تاني»، ولو حصل تاني بلّغ المعيد.', 'warn');
+        err(MSG_BLOCKED);
         return;
       }
       diag('ok', { attempt: d.attempt });
@@ -1125,7 +1126,7 @@
           redirect: 'follow', cache: 'no-store'
         }).then(function (r) { return r.json(); }).then(function (d) {
           go.disabled = false; go.textContent = t('myResGo');
-          if (!d || !d.ok) { msg.textContent = (d && d.error) || t('myResErr'); return; }
+          if (!d || !d.ok) { msg.textContent = (d && d.ok === false) ? MSG_BLOCKED : t('myResErr'); return; }
           var h = '<div class="myrcard"><div class="myrname">' + esc(d.name) + '</div>' +
             '<div class="myrscore">' + esc(d.score) + ' / ' + esc(d.total) + '</div></div>';
           if (d.wrong && d.wrong.length) {
