@@ -2454,24 +2454,25 @@
       },
       /* إعادة نشر حالة الكويز: لا تمسّ صفًا ولا تغيّر كويزًا، فقط تُحدّث ما يراه الطلبة */
       republish: function () {
-        return call('adminRepublishState', { quiz: QUIZ }).then(function (d) {
-          if (d && d.ok) { return { text: 'أعدت نشر حالة الكويز المفتوح للطلبة' }; }
-          return { text: '', tried: 'طلبت من الخادم إعادة نشر حالة الكويز فرفض الطلب' };
-        }).catch(function () {
-          return { text: '', tried: 'طلبت من الخادم إعادة نشر حالة الكويز فلم يستجب' };
-        });
+        return call('adminRepublishState', { dry: false }).then(function (d) {
+          if (!d || !d.ok) {
+            return { text: '', tried: d && d.error === 'auth' ? 'رفض الخادم الطلب لأن الجلسة غير صالحة' : 'رفض الخادم طلب إعادة النشر' };
+          }
+          return { text: d.changed ? 'أعدت نشر حالة الكويز المفتوح للطلبة' : 'حالة الكويز المنشورة كانت مطابقة، فأعدت قراءتها' };
+        }).catch(function () { return { text: '', tried: 'تعذّر الوصول إلى أداة إعادة النشر' }; });
       },
       /* إصلاح على الخادم: يملأ أرقام الكويز الناقصة في الصفوف القديمة فقط، ولا يحذف صفًا ولا يغيّر إجابة */
       quizids: function () {
-        return call('adminRepairQuizIds', { quiz: QUIZ }).then(function (d) {
-          if (d && d.ok) {
-            var n = Number(d.changed || d.fixed || 0);
-            return { text: n > 0 ? ('ربطت ' + n + ' محاولة قديمة بالكويز') : 'لا يوجد ما يحتاج ربطًا في السجل' };
+        return call('adminRepairQuizIds', { dry: false }).then(function (d) {
+          if (!d || !d.ok) {
+            return { text: '', tried: d && d.error === 'auth' ? 'رفض الخادم الطلب لأن الجلسة غير صالحة' : 'رفض الخادم طلب ربط المحاولات' };
           }
-          return { text: '', tried: 'طلبت من الخادم ملء أرقام الكويز الناقصة فرفض الطلب' };
-        }).catch(function () {
-          return { text: '', tried: 'طلبت من الخادم ملء أرقام الكويز الناقصة فلم يستجب' };
-        });
+          var n = Number(d.changedCount || 0);
+          var sk = (d.skipped || []).length;
+          var txt = n > 0 ? ('ربطت ' + n + ' محاولة قديمة بالكويز') : 'لم أجد محاولة تحتاج ربطًا';
+          if (sk > 0) { txt += '، وتركت ' + sk + ' محاولة لا يمكن تحديد كويزها بثقة'; }
+          return { text: txt };
+        }).catch(function () { return { text: '', tried: 'تعذّر الوصول إلى أداة ربط المحاولات' }; });
       },
       worker: function () {
         if (!('serviceWorker' in navigator)) { return Promise.resolve(true); }
