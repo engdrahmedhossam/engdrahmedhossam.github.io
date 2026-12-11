@@ -2004,4 +2004,548 @@
       });
     };
   })();
+
+  /* ---------- مساعد اللوحة ---------- */
+  /* فحص شامل للنظام، وإصلاحات آمنة لا تمسّ أي بيانات، ومساحة أسئلة تعتمد على ما هو مكتوب هنا فقط. */
+  var HELP = (function () {
+    var last = null;
+
+    /* ================= المعرفة ================= */
+    var KB = [
+      { k: ['انشر كويز جديد', 'كويز جديد', 'انشاء كويز', 'اعمل كويز', 'اضافه كويز'],
+        q: 'كيف أنشئ كويزًا جديدًا؟',
+        a: 'اضغط «انشر كويز جديد» من الشاشة الرئيسية أو من علامة الكويزات. اختر الكتاب المحفوظ، ثم عدد الأسئلة لكل طالب، ثم مدة الكويز بالدقائق، ثم الفصل أو نطاق الأسئلة. بعد الضغط على «انشر» يُنشأ الكويز ويصبح مفتوحًا للطلبة في الحال. الأسئلة تُسحب عشوائيًا من بنك أسئلة الكتاب، وعددها لكل طالب هو العدد الذي حددته.' },
+      { k: ['اللي دخلوا الكويز', 'دخلوا الكويز', 'المحاولات', 'من دخل'],
+        q: 'ماذا يعرض زر «اللي دخلوا الكويز»؟',
+        a: 'يعرض كل من بدأ الكويز الحالي: اسم الطالب، وحالته، ودرجته إن كان قد سلّم، ووقت البداية. منه تفتح محاولة أي طالب لمراجعة إجاباته.' },
+      { k: ['اقفل الكويز', 'اغلق الكويز', 'قفل الكويز', 'افتح الكويز', 'فتح الكويز'],
+        q: 'ما أثر قفل الكويز أو فتحه؟',
+        a: 'قفل الكويز يمنع أي دخول جديد، ويوقف من هو داخل الكويز عن المتابعة، لكن الإجابات التي أُرسلت تبقى محفوظة كما هي، ويستطيع الطالب المتابعة من نفس السؤال عند إعادة الفتح. فتح الكويز يعيده متاحًا لمن لم يبدأ بعد. لا يحدث أي منهما تلقائيًا، بل بضغطك أنت.' },
+      { k: ['احذف كويز', 'حذف الكويز', 'مسح كويز'],
+        q: 'كيف أحذف كويزًا؟',
+        a: 'من بطاقة الكويز اضغط الحذف، فيظهر تأكيد يوضح ما سيُحذف قبل التنفيذ. الحذف لا يمسّ محاولات الطلبة المسجلة، لكنه يزيل الكويز من قائمة الطلبة نهائيًا، ولا يمكن التراجع عنه.' },
+      { k: ['صفحه الطلبه', 'سجل الطلبه', 'بحث باسم الطالب', 'درجات الطلبه', 'علامه الطلبه'],
+        q: 'ماذا تعرض شاشة الطلبة؟',
+        a: 'تعرض سجل المحاولات كاملًا: اسم الطالب، والمجموعة، والحالة، والدرجة، ووقت البداية والتسليم. يمكنك البحث بالاسم، وفتح محاولة أي طالب لرؤية إجاباته سؤالًا بسؤال.' },
+      { k: ['نسخه احتياطيه', 'نسخه من الشيت', 'خذ نسخه'],
+        q: 'ما وظيفة النسخة الاحتياطية؟',
+        a: 'زر «خد نسخة» ينشئ نسخة كاملة من ملف السجلات ويحفظها في حسابك على Drive. النسخ اليومي التلقائي يعمل في الثالثة فجرًا كل يوم، ويُشغَّل مرة واحدة من زر «شغّل» في بطاقة النسخ والإشعارات.' },
+      { k: ['لينك الطلبه', 'رابط الطلبه', 'لينك الصفحه'],
+        q: 'ما لينك الطلبة؟',
+        a: 'هو العنوان الذي يفتحه الطلبة لحل الكويز. زر «انسخ» ينسخه، وزر «افتح» يفتحه في نافذة جديدة. أعط الطلبة نفس هذا العنوان دائمًا، فهو لا يتغير مع تحديث الكويزات.' },
+      { k: ['تحديث اللوحه', 'زر تحديث', 'نسخه اللوحه', 'اصدار اللوحه'],
+        q: 'ما وظيفة زر «حدّث»؟',
+        a: 'يعيد تحميل اللوحة من جديد ليجلب أحدث نسخة منها وأحدث بيانات. يظهر بجانبه رقم النسخة الحالية. إذا أخبرك الفحص بأن هناك نسخة أحدث، فاضغط هذا الزر.' },
+      { k: ['جرب كطالب', 'تجربه كطالب', 'وضع الطالب'],
+        q: 'ما وظيفة «جرّب كطالب»؟',
+        a: 'يفتح الكويز كما يراه الطالب لتتأكد من الأسئلة والوقت قبل النشر. التجربة لا تُسجّل أي محاولة ولا أي درجة، ولا تظهر في سجل الطلبة.' },
+      { k: ['الوضع الليلي', 'الوضع النهاري', 'الشكل', 'الخلفيه'],
+        q: 'كيف أغير شكل اللوحة؟',
+        a: 'من الإعدادات: مفتاح «الوضع الليلي» يبدّل بين الفاتح والداكن، وزر «اختار» في «خلفية الموقع» يغيّر الخلفية التي تظهر للطلبة أيضًا. الاختيار يُحفظ على جهازك.' },
+
+      { k: ['الطالب مش عارف يسلم', 'مش قادر يسلم', 'لا يستطيع التسليم', 'مش بيسلم', 'التسليم'],
+        q: 'لماذا لا يستطيع الطالب التسليم؟',
+        a: 'أكثر الأسباب شيوعًا أربعة: أن يكون قد خرج من صفحة الكويز، فتُقفل محاولته نهائيًا؛ أو أن يكون الكويز قد أُغلق؛ أو أن يكون الوقت المحدد قد انتهى؛ أو أن يكون اتصاله ضعيفًا فتتكرر محاولة تسجيل النتيجة. اطلب من الطالب وصف ما يراه على شاشته، ثم افتح محاولته من شاشة الطلبة لتعرف حالتها بالضبط.' },
+      { k: ['خرج من الصفحه', 'قفلت المحاوله', 'اتقفل الكويز', 'خروج الطالب'],
+        q: 'لماذا تُقفل محاولة الطالب عند خروجه؟',
+        a: 'النظام يقفل المحاولة إذا خرج الطالب من صفحة الكويز: فتح تطبيقًا آخر، أو أغلق الصفحة، أو نزل من الشاشة. هذا مقصود لمنع الغش، والقفل نهائي لا يُفتح من اللوحة. إن كانت هناك مشكلة حقيقية خارج إرادة الطالب، فالقرار قرارك في احتساب المحاولة أو إعادة فتح الكويز له.' },
+      { k: ['الكويز مقفول', 'قفل الكويز للطلبه', 'الكويز مغلق'],
+        q: 'ماذا يرى الطالب عندما يكون الكويز مقفولًا؟',
+        a: 'يرى رسالة تفيد بأن الكويز أُغلق، وأن الإجابات التي أرسلها محفوظة، وأنه سيُكمل من نفس السؤال عند إعادة الفتح. لا يفقد شيئًا من إجاباته السابقة.' },
+      { k: ['انتهي الوقت', 'الوقت خلص', 'انتهت المده'],
+        q: 'ماذا يحدث عند انتهاء وقت الكويز؟',
+        a: 'الوقت يبدأ من لحظة بدء الطالب لا من لحظة النشر، وينتهي بانتهاء المدة المحددة للكويز. المحاولة التي ينتهي وقتها تُسجَّل بحالة «انتهى الوقت» بما أجاب عنه الطالب حتى تلك اللحظة.' },
+      { k: ['الاتصال ضعيف', 'الشبكه', 'مش قادر اسجل النتيجه', 'بنعيد تسجيل'],
+        q: 'ماذا يعني «الاتصال ضعيف — بنعيد تسجيل النتيجة»؟',
+        a: 'يعني أن إجابات الطالب وصلت، لكن تأكيد التسجيل لم يصل بعد، فيعيد النظام المحاولة تلقائيًا. اطلب منه الانتظار قليلًا وعدم إغلاق الصفحة. إن تكرر الأمر مع أكثر من طالب فافحص الاتصال ثم أعد المحاولة من شاشة الطلبة.' },
+      { k: ['مفيش كويز مفتوح', 'لا يوجد كويز', 'الكويز مش ظاهر', 'الطالب مش شايف الكويز'],
+        q: 'لماذا لا يرى الطالب أي كويز مفتوح؟',
+        a: 'لأنه لا يوجد كويز مفتوح الآن، أو لأن الكويز الحالي أُغلق. افتح شاشة الكويزات وتأكد من وجود كويز مفتوح، ثم اطلب من الطالب إعادة فتح الصفحة. تأكد أيضًا أنه يستخدم نفس لينك الطلبة الذي ترسله دائمًا.' },
+      { k: ['الكويز مش بيتنشر', 'مش عارف انشر', 'فشل النشر', 'زرار النشر'],
+        q: 'لماذا لا يُنشر الكويز؟',
+        a: 'أشهر الأسباب: أن الكتاب المختار لا يحتوي عددًا كافيًا من الأسئلة للعدد المطلوب لكل طالب، أو أن عدد الأسئلة أو المدة غير محددين، أو أن الفصل أو نطاق الأسئلة لا يطابق شيئًا في بنك الأسئلة. راجع هذه الأربعة بالترتيب، والفحص الشامل يخبرك أيها السبب.' },
+      { k: ['اسئله مقاليه', 'تصحيح المقالي', 'درجه ناقصه'],
+        q: 'لماذا درجة الطالب غير مكتملة؟',
+        a: 'لأن في محاولته أسئلة مقالية تنتظر التصحيح. تظهر الدرجة النهائية بعد تصحيحها من بطاقة المحاولة، وتبقى درجة الأسئلة الموضوعية محفوظة كما هي.' },
+      { k: ['النتيجه مش ظاهره', 'درجه الطالب', 'مش لاقي نتيجته'],
+        q: 'لماذا لا تظهر نتيجة الطالب؟',
+        a: 'النتيجة تظهر على الجهاز نفسه الذي أدّى به الطالب الكويز، وبكتابة الاسم كما كتبه تمامًا. إن كان قد استخدم جهازًا آخر أو كتب اسمه بصيغة مختلفة فلن تُطابق المحاولة. افتح محاولته من شاشة الطلبة لترى الدرجة المسجلة.' },
+      { k: ['الاشعارات', 'مش بيوصلني اشعار', 'تنبيه'],
+        q: 'لماذا لا تصل الإشعارات؟',
+        a: 'الإشعارات تحتاج إلى السماح بها من المتصفح مرة واحدة من زر «تشغيل الإشعارات» في الشاشة الرئيسية. إن كنت رفضتها سابقًا، فاسمح بها من إعدادات المتصفح لهذا الموقع ثم أعد المحاولة. الإشعارات تصل للوحة فقط، لا للطلبة.' },
+      { k: ['الشيت', 'الاعمده', 'معني الاعمده', 'ملف السجلات'],
+        q: 'ماذا يعني كل عمود في ملف السجلات؟',
+        a: 'المحاولة: رقم المحاولة. الاسم: اسم الطالب كما كتبه. المجموعة: مجموعته. الحالة: يحل الآن، أو سلّم، أو اتقفل، أو انتهى الوقت، أو محظور. عدد الأسئلة: عدد أسئلة هذه المحاولة. وقت البداية ووقت التسليم. الدرجة والإجمالي. السبب: سبب القفل أو الحجب إن وُجد. الملاحظة: رسالة الطالب إن أرسلها. التقدم: السؤال الحالي وعدد ما أُجيب عنه.' },
+      { k: ['النسخه القديمه', 'الصفحه مش بتتحدث', 'مش شايف التحديث'],
+        q: 'لماذا لا تظهر آخر تحديثات اللوحة؟',
+        a: 'لأن الجهاز قد يحتفظ بنسخة قديمة من الصفحة لمدة قصيرة. اضغط زر «حدّث» في الإعدادات، أو افتح اللوحة من جديد. إن استمر الأمر فافحصه بالفحص الشامل ليخبرك إن كانت هناك نسخة أحدث على الخادم.' },
+      { k: ['الغش', 'الذكاء الاصطناعي', 'ادوات'],
+        q: 'ما سياسة استخدام أدوات آلية في الكويز؟',
+        a: 'استخدام الذكاء الاصطناعي أو أي أداة آلية لحل الكويز ممنوع، ويُسجَّل تنبيه في محاولة الطالب. القرار النهائي في احتساب المحاولة يبقى لك.' }
+    ];
+
+    function norm(s) {
+      var t = String(s == null ? '' : s);
+      t = t.replace(/[\u064B-\u0652\u0640]/g, '');
+      t = t.replace(/[\u0623\u0625\u0622]/g, '\u0627');
+      t = t.replace(/\u0649/g, '\u064A');
+      t = t.replace(/\u0629/g, '\u0647');
+      t = t.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+      var out = '';
+      for (var i = 0; i < t.length; i++) {
+        var c = t.charAt(i), k = t.charCodeAt(i);
+        if ((k >= 0x0621 && k <= 0x064A) || (k >= 48 && k <= 57) || (k >= 65 && k <= 90) || (k >= 97 && k <= 122)) {
+          out += c;
+        } else {
+          out += ' ';
+        }
+      }
+      return out.replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
+    function ask(q) {
+      var n = norm(q);
+      if (!n) { return null; }
+      var words = n.split(' ');
+      var best = null, bestScore = 0;
+      for (var i = 0; i < KB.length; i++) {
+        var e = KB[i], score = 0;
+        for (var k = 0; k < e.k.length; k++) {
+          var kw = norm(e.k[k]);
+          if (!kw) { continue; }
+          if (n.indexOf(kw) >= 0) { score += kw.indexOf(' ') >= 0 ? 3 : 2; continue; }
+          var parts = kw.split(' ');
+          for (var p = 0; p < parts.length; p++) {
+            if (parts[p].length > 2 && words.indexOf(parts[p]) >= 0) { score += 1; }
+          }
+        }
+        if (score > bestScore) { bestScore = score; best = e; }
+      }
+      return bestScore >= 2 ? best : null;
+    }
+
+    /* ================= الفحص ================= */
+    function $(id) { return document.getElementById(id); }
+
+    function call(action, payload) {
+      var body = Object.assign({ action: action, admin: SESS }, payload || {});
+      body.did = DEV;
+      return fetch(EXEC, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body), redirect: 'follow', cache: 'no-store'
+      }).then(function (r) {
+        if (!r.ok) { throw new Error('تعذّر الوصول'); }
+        return r.json();
+      });
+    }
+
+    function got(url) {
+      return fetch(url, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) { throw new Error('تعذّر الوصول'); }
+        return r.text();
+      });
+    }
+
+    function checkPanel() {
+      var need = ['dock', 'heroCard', 'quizCards', 'liveList', 'paneSettings'];
+      var missing = [];
+      for (var i = 0; i < need.length; i++) { if (!$(need[i])) { missing.push(need[i]); } }
+      var navs = document.querySelectorAll('#dock button').length;
+      var panes = document.querySelectorAll('#panes .pane').length;
+      if (missing.length || navs < 4 || panes < 4) {
+        return { ok: false, saw: 'عناصر ناقصة في شاشة اللوحة: ' + (missing.join('، ') || 'أزرار التنقل'),
+                 fix: 'reload', steps: 'اضغط «حدّث» في الإعدادات. إن تكرر الأمر فافتح اللوحة من لينك جديد.' };
+      }
+      return { ok: true, saw: 'كل شاشات اللوحة موجودة، و' + navs + ' أزرار تنقّل تعمل.' };
+    }
+
+    function checkSession() {
+      var o = null;
+      try { o = JSON.parse(localStorage.getItem(SESS_STORE) || 'null'); } catch (e) { o = null; }
+      var now = Math.floor(Date.now() / 1000);
+      if (!SESS || !o || !o.s) {
+        return { ok: false, saw: 'لا توجد جلسة دخول محفوظة على هذا الجهاز.',
+                 steps: 'ادخل بحساب جوجل الخاص بك من شاشة الدخول، ثم أعد الفحص.' };
+      }
+      if (Number(o.exp || 0) <= now) {
+        return { ok: false, saw: 'انتهت صلاحية الجلسة.',
+                 steps: 'اضغط «حدّث»، ثم ادخل بحساب جوجل من جديد إن طُلب منك.' };
+      }
+      var mins = Math.round((Number(o.exp || 0) - now) / 60);
+      return { ok: true, saw: mins > 1440 ? 'الجلسة صالحة.' : ('الجلسة صالحة، وتبقى نحو ' + mins + ' دقيقة.') };
+    }
+
+    function checkStorage() {
+      var bad = [], okN = 0;
+      var keys = [QZ_CACHE, CACHE_KEY];
+      for (var i = 0; i < keys.length; i++) {
+        var raw = null;
+        try { raw = localStorage.getItem(keys[i]); } catch (e) { raw = null; }
+        if (!raw) { continue; }
+        try { JSON.parse(raw); okN++; } catch (e) { bad.push(keys[i]); }
+      }
+      if (bad.length) {
+        return { ok: false, saw: 'بيانات محلية غير صالحة (' + bad.length + ') كانت ستُظهر أرقامًا قديمة.',
+                 fix: 'storage', steps: 'أصلحها الفحص تلقائيًا بإعادة ضبط البيانات المحلية غير الصالحة، ثم أعاد تحميلها من الخادم.' };
+      }
+      return { ok: true, saw: okN ? ('البيانات المحلية سليمة (' + okN + ').') : 'لا توجد بيانات محلية محفوظة بعد.' };
+    }
+
+    function checkPush() {
+      if (!('Notification' in window)) {
+        return { ok: false, saw: 'هذا المتصفح لا يدعم الإشعارات.', steps: 'افتح اللوحة من متصفح آخر على الجوال.' };
+      }
+      var p = Notification.permission;
+      if (p === 'granted') { return { ok: true, saw: 'الإشعارات مسموح بها على هذا الجهاز.' }; }
+      if (p === 'denied') {
+        return { ok: false, saw: 'الإشعارات مرفوضة من إعدادات المتصفح لهذا الموقع.',
+                 steps: 'من إعدادات المتصفح لهذا الموقع اسمح بالإشعارات، ثم أعد فتح اللوحة واضغط «تشغيل الإشعارات».' };
+      }
+      return { ok: false, saw: 'الإشعارات غير مفعّلة بعد.',
+               steps: 'اضغط «تشغيل الإشعارات» في الشاشة الرئيسية ثم اسمح بها.' };
+    }
+
+    function checkUpdates(cfgText, verText) {
+      var vBuild = '';
+      try { vBuild = (JSON.parse(verText) || {}).build || ''; } catch (e) { vBuild = ''; }
+      var cBuild = window.QZ_BUILD || '';
+      if (!vBuild) {
+        return { ok: false, saw: 'تعذّر قراءة رقم إصدار صفحة الطالب.',
+                 fix: 'reload', steps: 'اضغط «حدّث» في الإعدادات.' };
+      }
+      if (!cBuild) {
+        return { ok: false, saw: 'لم يصل رقم إصدار الإعدادات إلى اللوحة.',
+                 fix: 'reload', steps: 'اضغط «حدّث» في الإعدادات.' };
+      }
+      if (vBuild !== cBuild) {
+        return { ok: false, saw: 'إصدار صفحة الطالب (' + vBuild + ') لا يطابق إصدار الإعدادات (' + cBuild + ').',
+                 fix: 'reload', steps: 'اضغط «حدّث» في الإعدادات لإحضار الإصدار المطابق. إن تكرر الأمر فافتح اللوحة من لينك جديد.' };
+      }
+      return { ok: true, saw: 'إصدار صفحة الطالب مطابق (' + vBuild + ').' };
+    }
+
+    function run() {
+      var out = [];
+      function add(id, name, r) {
+        out.push({ id: id, name: name, ok: !!r.ok, saw: r.saw || '', fix: r.fix || '', steps: r.steps || '' });
+      }
+      var t0 = Date.now();
+      try { window.__stage = 'panel'; } catch (e0) { }
+      /* فحص واحد لا يجوز أن يُسقط الفحص كله: كل فحص معزول، وأي خطأ فيه يصبح نتيجة لا تعليقًا */
+      function safe(fn) {
+        try { return fn() || {}; } catch (e) {
+          return { ok: false, saw: 'تعذّر تنفيذ هذا الفحص.',
+                   steps: 'أعد الفحص. إن تكرر الأمر فأبلغ م. أحمد باسم هذا الفحص.' };
+        }
+      }
+      add('panel', 'شاشات اللوحة', safe(checkPanel));
+      var sess = safe(checkSession);
+      add('session', 'جلسة الدخول', sess);
+      add('storage', 'البيانات المحلية', safe(checkStorage));
+      add('push', 'الإشعارات', safe(checkPush));
+      if (!sess.ok) {
+        /* لا معنى لفحص ما يعتمد على الجلسة قبل الدخول، فنُعلنها غير مفحوصة بدل أن نلوم الخادم */
+        ['الوصول إلى الخادم', 'ربط الجهاز', 'سجل المحاولات', 'قائمة الكويزات', 'حالة الكويز الحالي',
+         'إعدادات الكويز', 'صفحة الطالب', 'تحديثات التطبيق'].forEach(function (nm, i) {
+          out.push({ id: 'skip' + i, name: nm, ok: true, skip: true, saw: 'لم يُفحص: يحتاج دخولًا صالحًا أولًا.', steps: '' });
+        });
+        last = { at: Date.now(), checks: out };
+        return Promise.resolve(last);
+      }
+
+      try { window.__stage = 'tick'; } catch (e1) { }
+      return call('adminTick', { v: 0 }).then(function (d) {
+        var ms = Date.now() - t0;
+        if (!d || !d.ok) {
+          var why = d && d.error === 'device'
+            ? 'هذا الجهاز غير مربوط باللوحة.'
+            : 'الخادم لم يستجب للطلب.';
+          add('server', 'الوصول إلى الخادم', { ok: false, saw: why, steps: 'تحقق من اتصال الجوال، ثم اضغط «حدّث» وأعد الفحص.' });
+          add('device', 'ربط الجهاز', { ok: false, saw: why, steps: 'ادخل بحساب جوجل من هذا الجهاز نفسه لتتم إعادة الربط.' });
+          return null;
+        }
+        add('server', 'الوصول إلى الخادم', { ok: true, saw: 'استجاب الخادم في ' + ms + ' مللي ثانية.' });
+        add('device', 'ربط الجهاز', { ok: true, saw: 'الجهاز مربوط والطلب مقبول.' });
+        var rows = d.rows || [];
+        var bad = 0, active = 0, done = 0;
+        for (var i = 0; i < rows.length; i++) {
+          if (!rows[i] || !rows[i].attempt || !rows[i].name) { bad++; }
+          if (rows[i] && rows[i].status === 'active') { active++; }
+          if (rows[i] && rows[i].status === 'submitted') { done++; }
+        }
+        var tagged = 0;
+        for (var t = 0; t < rows.length; t++) {
+          if (rows[t] && rows[t].quiz != null && String(rows[t].quiz) !== '') { tagged++; }
+        }
+        if (bad) {
+          add('board', 'سجل المحاولات', { ok: false, saw: bad + ' صفًا في السجل بلا رقم محاولة أو بلا اسم.',
+                steps: 'افتح ملف السجلات وابحث عن الصفوف التي ينقصها الاسم أو رقم المحاولة، وأبلغ م. أحمد قبل أي تعديل.' });
+        } else {
+          add('board', 'سجل المحاولات', { ok: true, saw: rows.length + ' محاولة في السجل، منها ' + active + ' قيد الحل و' + done + ' مسلّمة.' });
+        }
+        if (rows.length && !tagged) {
+          /* هذا هو العَرَض الذي أوقف أرقام اللوحة: صفوف بلا كويز، فلا يستطيع البطاقة أن يفصل محاولات الكويز */
+          add('tagging', 'ربط المحاولات بالكويز', { ok: false,
+                saw: 'لا يوجد أي صف يحمل رقم الكويز، فلا تستطيع اللوحة فصل محاولات الكويز الحالي عن غيره.',
+                steps: 'هذا عيب في الجهة التي تكتب الصفوف. أبلغ م. أحمد ولا تعدّل أي صف بنفسك؛ الأرقام ستبدو صفرًا حتى يُصلح.' });
+        } else if (rows.length) {
+          add('tagging', 'ربط المحاولات بالكويز', { ok: true, saw: tagged + ' من ' + rows.length + ' محاولة تحمل رقم الكويز.' });
+        }
+        try { window.__stage = 'quizzes'; } catch (e2) { }
+        return call('quizzes');
+      }).then(function (d) {
+        if (!d) { return null; }
+        var list = (d && d.list) || [];
+        if (!d || !d.ok || !d.list) {
+          add('quizlist', 'قائمة الكويزات', { ok: false, saw: 'لم تُقرأ قائمة الكويزات.', steps: 'اضغط «حدّث» ثم أعد الفحص.' });
+          return null;
+        }
+        add('quizlist', 'قائمة الكويزات', { ok: true, saw: list.length + ' كويزًا، منها ' + list.filter(isOpen).length + ' مفتوح.' });
+        if (!list.length) {
+          add('quizstate', 'حالة الكويز الحالي', { ok: false, saw: 'لا يوجد أي كويز بعد.', steps: 'اضغط «انشر كويز جديد» من الشاشة الرئيسية لإنشاء أول كويز.' });
+          return null;
+        }
+        var cur = null;
+        for (var i = 0; i < list.length; i++) { if (list[i].id === QUIZ) { cur = list[i]; } }
+        if (!cur) {
+          add('quizstate', 'حالة الكويز الحالي', { ok: false, saw: 'الكويز المفتوح على اللوحة لم يعد موجودًا في القائمة.', fix: 'resync', steps: 'أعاد الفحص مزامنة القائمة. إن تكرر الأمر فاضغط «حدّث».' });
+          return null;
+        }
+        add('quizstate', 'حالة الكويز الحالي', { ok: true, saw: 'الكويز الحالي «' + (cur.title || cur.id) + '» وحالته ' + (isOpen(cur) ? 'مفتوح' : 'مقفول') + '.' });
+        try { window.__stage = 'meta'; } catch (e3) { }
+        return call('meta', { quiz: cur.id });
+      }).then(function (m) {
+        if (!m) { return null; }
+        if (!m.ok) {
+          add('meta', 'إعدادات الكويز', { ok: false, saw: 'لم تُقرأ إعدادات الكويز الحالي.', steps: 'اضغط «حدّث» ثم أعد الفحص.' });
+          return null;
+        }
+        var miss = [];
+        if (!(Number(m.count) > 0)) { miss.push('عدد الأسئلة'); }
+        if (!(Number(m.minutes) > 0)) { miss.push('المدة'); }
+        if (miss.length) {
+          add('meta', 'إعدادات الكويز', { ok: false, saw: 'ناقص في إعدادات الكويز: ' + miss.join('، ') + '.', steps: 'افتح بطاقة الكويز وعدّل الإعدادات الناقصة ثم احفظ.' });
+        } else {
+          add('meta', 'إعدادات الكويز', { ok: true, saw: Number(m.count) + ' سؤالًا لكل طالب، والمدة ' + Number(m.minutes) + ' دقيقة.' });
+        }
+        return null;
+      }).then(function () {
+        try { window.__stage = 'files'; } catch (e4) { }
+        return Promise.all([
+          got('index.html?cb=' + Date.now()).catch(function () { return null; }),
+          got('config.js?cb=' + Date.now()).catch(function () { return null; }),
+          got('version.json?cb=' + Date.now()).catch(function () { return null; })
+        ]);
+      }).then(function (arr) {
+        var html = arr[0], cfg = arr[1], ver = arr[2];
+        if (!html) {
+          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'تعذّر فتح صفحة الطالب.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز. تحقق من اتصال الجوال ثم أعد الفحص؛ وإن تكرر الأمر فأبلغ م. أحمد.' });
+        } else if (html.indexOf('app.js') < 0 || html.indexOf('quiz') < 0) {
+          add('studentpage', 'صفحة الطالب', { ok: false, saw: 'الصفحة تُفتح لكنها لا تبدو صفحة الكويز المعتادة.', fix: 'worker', steps: 'أعدت تجهيز نسخة الصفحة المحفوظة على الجهاز. إن تكرر الأمر فأبلغ م. أحمد قبل إرسال اللينك للطلبة.' });
+        } else {
+          add('studentpage', 'صفحة الطالب', { ok: true, saw: 'صفحة الطالب تُفتح وتحتوي عناصر الكويز.' });
+        }
+        if (!ver) {
+          add('updates', 'تحديثات التطبيق', { ok: false, saw: 'تعذّر قراءة ملف الإصدار.', fix: 'reload', steps: 'اضغط «حدّث» في الإعدادات.' });
+        } else {
+          add('updates', 'تحديثات التطبيق', checkUpdates(cfg, ver));
+        }
+        return null;
+      }).then(function () {
+        try { window.__stage = 'done'; } catch (e5) { }
+        last = { at: Date.now(), checks: out };
+        return last;
+      }).catch(function () {
+        if (!out.length) {
+          add('server', 'الوصول إلى الخادم', { ok: false, saw: 'تعذّر إتمام الفحص بسبب انقطاع الاتصال.', steps: 'تحقق من اتصال الجوال ثم أعد الفحص.' });
+        }
+        last = { at: Date.now(), checks: out };
+        return last;
+      });
+    }
+
+    /* ================= الإصلاحات الآمنة ================= */
+    /* لا يمسّ أي منها بيانات طالب ولا كويزًا جاريًا ولا إعدادًا لك. */
+    var FIXES = {
+      storage: function () {
+        try { localStorage.removeItem(QZ_CACHE); } catch (e) { }
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) { }
+        return loadQuizzes().then(function () { paintApp(); return true; }).catch(function () { return true; });
+      },
+      resync: function () {
+        LOADED.quizzes = false;
+        return loadQuizzes().then(function () { paintApp(); return true; }).catch(function () { return true; });
+      },
+      worker: function () {
+        if (!('serviceWorker' in navigator)) { return Promise.resolve(true); }
+        return navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) {
+            return (r.update ? r.update().catch(function () { }) : Promise.resolve()).then(function () {
+              if (r.waiting) { r.waiting.postMessage({ type: 'SKIP_WAITING' }); }
+              return true;
+            });
+          }));
+        }).then(function () {
+          if (!window.caches || !caches.keys) { return true; }
+          return caches.keys().then(function (ks) {
+            return Promise.all(ks.filter(function (k) { return k.indexOf('qz-') === 0; }).map(function (k) { return caches.delete(k); }));
+          }).then(function () { return true; });
+        }).catch(function () { return true; });
+      },
+      reload: function () {
+        var u = location.href.split('#')[0];
+        u += (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
+        location.replace(u);
+        return Promise.resolve(true);
+      }
+    };
+
+    function applySafeFixes(checks) {
+      var done = [];
+      var chain = Promise.resolve();
+      checks.forEach(function (c) {
+        if (c.ok || !c.fix || !FIXES[c.fix]) { return; }
+        if (c.fix === 'reload') { return; }
+        chain = chain.then(function () {
+          return FIXES[c.fix]().then(function () { done.push(c.name); });
+        });
+      });
+      return chain.then(function () { return done; });
+    }
+
+    /* ================= العرض ================= */
+    var FA = ['لا توجد مشكلة تُذكر، وكل الفحوص ناجحة.',
+              'هناك عيب واحد يحتاج انتباهك.',
+              'هناك عيبان يحتاجان انتباهك.',
+              'هناك ثلاثة عيوب تحتاج انتباهك.'];
+
+    function verdict(res) {
+      var bad = res.checks.filter(function (c) { return !c.ok && !c.skip; });
+      var n = res.checks.length;
+      var head = bad.length
+        ? ('لم أستطع حل كل شيء: ' + bad.length + ' من ' + n + ' يحتاج تدخلك.')
+        : ('تم حل المشكلة');
+      var sub = bad.length
+        ? 'الفحوص السليمة: ' + (n - bad.length) + ' من ' + n + '. الخطوات المطلوبة تحت كل فحص.'
+        : ('فحصت ' + n + ' عنصرًا وكلها سليمة، ولا يحتاج النظام أي إجراء منك الآن.');
+      return { head: head, sub: sub, bad: bad, ok: !bad.length };
+    }
+
+    function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    function render(res, fixed) {
+      var box = $('stList');
+      var sum = $('stSummary');
+      if (!box || !sum) { return; }
+      var v = verdict(res);
+      sum.innerHTML = '<b style="display:block;font-size:15px;margin-bottom:4px;color:' + (v.ok ? 'var(--ok, #2f9e6e)' : 'var(--b-warn, #b8801a)') + '">' + esc2(v.head) + '</b> ' +
+        '<span style="display:block;font-size:12px;line-height:1.9">' + esc2(v.sub) + ' ' +
+        (fixed && fixed.length ? (' أصلحت تلقائيًا: ' + esc2(fixed.join('، ')) + '.') : '') + '</span>';
+      var h = '';
+      res.checks.forEach(function (c) {
+        h += '<div class="row" style="align-items:flex-start;gap:10px">' +
+          '<div class="k" style="flex:1;min-width:0"><b>' + esc2(c.name) + '</b>' +
+          '<span style="display:block;font-size:11.5px;line-height:1.9;opacity:.85">' + esc2(c.saw) + '</span>' +
+          (c.ok || c.skip ? '' : ('<span style="display:block;font-size:11.5px;line-height:1.9;margin-top:4px">' + esc2(c.steps) + '</span>')) +
+          '</div>' +
+          '<span class="chip ' + (c.skip ? '' : (c.ok ? 'ok' : 'warn')) + '">' + (c.skip ? 'لم يُفحص' : (c.ok ? 'سليم' : 'يحتاج إصلاحًا')) + '</span>' +
+          '</div>';
+      });
+      box.innerHTML = h;
+    }
+
+    function busy(on) {
+      var b = $('stRun');
+      if (!b) { return; }
+      b.disabled = !!on;
+      b.textContent = on ? 'جارٍ الفحص…' : 'اكتشف المشكلة';
+    }
+
+    function go() {
+      busy(true);
+      var sum = $('stSummary'), list = $('stList');
+      if (sum) { sum.textContent = 'جارٍ فحص النظام…'; }
+      if (list) { list.innerHTML = ''; }
+      run().then(function (res) {
+        return applySafeFixes(res.checks).then(function (fixed) {
+          if (fixed && fixed.length) { return run().then(function (r2) { return { r: r2, fixed: fixed }; }); }
+          return { r: res, fixed: [] };
+        });
+      }).then(function (o) {
+        render(o.r, o.fixed);
+        busy(false);
+      }).catch(function () {
+        busy(false);
+        if (sum) { sum.textContent = 'تعذّر إتمام الفحص. تحقق من الاتصال ثم أعد المحاولة.'; }
+      });
+    }
+
+    /* ================= الأسئلة ================= */
+    function answer(q) {
+      var box = $('kbAns');
+      if (!box) { return; }
+      var e = ask(q);
+      if (!e) {
+        box.innerHTML = '<div class="empty"><b>لا توجد إجابة محفوظة عن هذا السؤال</b>' +
+          '<span>الأسئلة التي أعرفها هي أسئلة النظام الشائعة: الأزرار، وحالات الطلبة، والتسليم، والنشر، والدرجات، والإشعارات، وأعمدة ملف السجلات. جرّب صياغة أقرب إلى أحدها.</span></div>';
+        return;
+      }
+      box.innerHTML = '<div class="card" style="box-shadow:none;background:var(--soft);margin-top:10px">' +
+        '<div class="cardhd" style="margin-bottom:6px"><b>' + esc2(e.q) + '</b></div>' +
+        '<div style="font-size:12.5px;line-height:2">' + esc2(e.a) + '</div></div>';
+    }
+
+    /* المساعد يحل مكان بطاقات الإعدادات، فلا يبحث عنه تحت الصفحة */
+    function siblings(show) {
+      var p = $('paneSettings');
+      if (!p) { return; }
+      Array.prototype.forEach.call(p.children, function (ch) {
+        if (ch.id === 'helpWrap') { return; }
+        ch.style.display = show ? '' : 'none';
+      });
+    }
+    function open() {
+      siblings(false);
+      var w = $('helpWrap');
+      if (w) { w.hidden = false; }
+      window.scrollTo(0, 0);
+    }
+    function close() {
+      var w = $('helpWrap');
+      if (w) { w.hidden = true; }
+      siblings(true);
+      window.scrollTo(0, 0);
+    }
+
+    function wire() {
+      var b = $('helpBtn'); if (b) { b.onclick = open; }
+      var bk = $('backHelp'); if (bk) { bk.onclick = close; }
+      var r = $('stRun'); if (r) { r.onclick = go; }
+      var a = $('kbAsk'); if (a) { a.onclick = function () { answer(($('kbQ') || {}).value || ''); }; }
+      var q = $('kbQ'); if (q) {
+        q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); answer(q.value); } });
+      }
+      var sug = $('kbSuggest');
+      if (sug) {
+        sug.innerHTML = '';
+        [0, 11, 16, 19].forEach(function (i) {
+          var e = KB[i];
+          if (!e) { return; }
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn sec sm';
+          btn.style.margin = '0 0 8px 8px';
+          btn.textContent = e.q;
+          btn.onclick = function () { var inp = $('kbQ'); if (inp) { inp.value = e.q; } answer(e.q); };
+          sug.appendChild(btn);
+        });
+      }
+    }
+    wire();
+
+    var API = { run: run, ask: ask, norm: norm, answer: answer, go: go, open: open, close: close, kb: KB, last: function () { return last; } };
+    try { window.QZ_HELP = API; } catch (e) { }
+    return API;
+  })();
+
 })();
