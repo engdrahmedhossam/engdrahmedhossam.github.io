@@ -13,7 +13,7 @@
 <link rel="manifest" href="admin-manifest.webmanifest">
 <link rel="apple-touch-icon" href="admin-180.png">
 <!-- one asset stamp for this page: the three ?v= values below must always match each other -->
-<link rel="stylesheet" href="admin.css?v=20261211c">
+<link rel="stylesheet" href="admin.css?v=20261211d">
 <title>لوحة الكويز — م. أحمد حسام</title>
 <!-- OneSignal push (panel only). Worker lives in /push/ so the root sw.js keeps its scope. -->
 <script>
@@ -256,6 +256,36 @@ OneSignalDeferred.push(async function (OneSignal) {
         </div>
         <div class="meta" id="trialMsg"></div>
       </div>
+
+      <div class="card">
+        <div class="cardhd"><b>مساعد اللوحة</b></div>
+        <div class="row">
+          <div class="k"><b>اكتشف المشكلة</b><span>فحص شامل للنظام وخطوات الحل، وأسئلة عن كل زر</span></div>
+          <button class="btn sec sm" id="helpBtn" type="button">افتح</button>
+        </div>
+      </div>
+
+      <div class="subview" id="helpWrap" hidden>
+        <div class="subhead">
+          <button class="back" id="backHelp" type="button" aria-label="رجوع">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
+          </button>
+          <b>مساعد اللوحة</b>
+        </div>
+        <div class="card">
+          <div class="cardhd"><b>الفحص الشامل</b></div>
+          <div class="meta" id="stSummary">لم يُجرَ فحص بعد. اضغط الزر ليفحص النظام كله ويخبرك بما يحتاج إصلاحًا.</div>
+          <button class="btn full" id="stRun" type="button" style="margin-top:10px">اكتشف المشكلة</button>
+          <div id="stList" style="margin-top:6px"></div>
+        </div>
+        <div class="card">
+          <div class="cardhd"><b>اسأل عن أي شيء في النظام</b></div>
+          <div class="field"><input type="search" id="kbQ" placeholder="اكتب سؤالك هنا" autocomplete="off"></div>
+          <button class="btn sec full" id="kbAsk" type="button">اسأل</button>
+          <div id="kbSuggest" style="margin-top:10px"></div>
+          <div id="kbAns"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -298,8 +328,8 @@ OneSignalDeferred.push(async function (OneSignal) {
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-11-67';</script>
-<script src="config.js?v=20261211c" defer></script>
-<script src="admin.js?v=20261211c" defer></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-11-68';</script>
+<script src="config.js?v=20261211d" defer></script>
+<script src="admin.js?v=20261211d" defer></script>
 </body>
 </html>
