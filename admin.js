@@ -229,11 +229,12 @@
       top = Math.min(ir.top, lr.top);
       bot = Math.max(ir.bottom, lr.bottom);
     }
-    var pad = Math.max(4, Math.round((br.height - (bot - top)) * 0.22));
-    var h = Math.round(bot - top) + pad * 2;
+    /* the oval is exactly the item slot: the row is only as tall as the icon and the label,
+       so anything taller would sit under the text or spill into the home-indicator area */
+    var h = Math.round(br.height);
     ind.style.width = w + 'px';
     ind.style.height = h + 'px';
-    ind.style.top = Math.round(top - dr.top - pad) + 'px';
+    ind.style.top = Math.round(br.top - dr.top) + 'px';
     ind.style.transform = 'translateX(' + Math.round(br.left - dr.left + (br.width - w) / 2) + 'px)';
     ind.style.opacity = '1';
   }
