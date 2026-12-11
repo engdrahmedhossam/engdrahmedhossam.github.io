@@ -2113,15 +2113,20 @@
         for (var k = 0; k < e.k.length; k++) {
           var kw = norm(e.k[k]);
           if (!kw) { continue; }
-          if (n.indexOf(kw) >= 0) { score += kw.indexOf(' ') >= 0 ? 3 : 2; continue; }
-          var parts = kw.split(' ');
-          for (var p = 0; p < parts.length; p++) {
-            if (parts[p].length > 2 && words.indexOf(parts[p]) >= 0) { score += 1; }
+          if (n.indexOf(kw) >= 0) {
+            /* عبارة كاملة موجودة في السؤال: أوضح دليل ممكن، وكلما طالت العبارة كانت أدل */
+            score += 12 + kw.split(' ').length * 3;
+            continue;
           }
+          var parts = kw.split(' '), hits = 0;
+          for (var p = 0; p < parts.length; p++) {
+            if (parts[p].length > 2 && words.indexOf(parts[p]) >= 0) { hits++; }
+          }
+          score += Math.min(hits, 2);
         }
         if (score > bestScore) { bestScore = score; best = e; }
       }
-      return bestScore >= 2 ? best : null;
+      return bestScore >= 6 ? best : null;
     }
 
     /* ================= الفحص ================= */
