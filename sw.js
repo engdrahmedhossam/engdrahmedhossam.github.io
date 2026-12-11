@@ -1,6 +1,6 @@
 /* Service worker: network-first everywhere, cache only as an offline fallback,
    so an installed app never runs a stale copy of the quiz. */
-const CACHE = 'qz-v6';
+const CACHE = 'qz-v7';
 const SHELL = ['./', './index.html', './app.css', './app.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './favicon-32.png', './plexa-300.woff2', './plexa-400.woff2', './plexa-500.woff2', './plexa-600.woff2', './plexa-700.woff2', './plexl-300.woff2', './plexl-400.woff2', './plexl-700.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -21,6 +21,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // backend + fonts go straight to the network
+  /* the admin panel is never cached and never served from cache: it must always come from the network,
+     so a panel change reaches the phone the moment it opens */
+  if (url.pathname.indexOf('/admin') === 0) return;
   e.respondWith((async () => {
     try {
       const res = await fetch(req, { cache: 'no-store' });
