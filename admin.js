@@ -1644,7 +1644,13 @@
     $('reviewList').innerHTML = (p.questions || []).map(function (q, i) {
       var tp = String(q.t || 'mcq');
       var badge = tp === 'essay' ? '<span class="chip brand">مقالي</span>' : (tp === 'tf' ? '<span class="chip">صح وغلط</span>' : '');
-      var h = '<div class="qitem" data-i="' + i + '" data-t="' + tp + '"><div class="qn">سؤال ' + (i + 1) + badge + '</div>';
+      var h = '<div class="qitem" data-i="' + i + '" data-t="' + tp + '">' +
+        '<button class="qv" type="button" aria-expanded="false">' +
+        '<span class="qvh"><span class="qn">سؤال ' + (i + 1) + badge + '</span><span class="qch">تعديل</span></span>' +
+        '<span class="qt">' + esc(q.q || '') + '</span>' +
+        '<span class="qa">' + esc(ansLine(q)) + '</span>' +
+        '</button>' +
+        '<div class="qe">';
       h += '<input type="text" data-f="q" value="' + esc(q.q) + '">';
       if (tp === 'essay') {
         h += '<input type="text" data-f="k" placeholder="نقاط الإجابة النموذجية (تظهرلك إنت بس)" value="' + esc(q.k || '') + '">';
@@ -1654,9 +1660,51 @@
             '<input type="text" data-f="o" data-j="' + j + '" value="' + esc(o) + '"></div>';
         }).join('') + '</div>';
       }
-      h += '<input type="text" data-f="e" placeholder="الشرح (اختياري)" value="' + esc(q.e || '') + '"></div>';
+      h += '<input type="text" data-f="e" placeholder="الشرح (اختياري)" value="' + esc(q.e || '') + '"></div></div>';
       return h;
     }).join('');
+    /* سطر واحد يقول الإجابة الصح: الصفحة تفضل قصيرة والتفاصيل تفتح بالضغط */
+    Array.prototype.forEach.call($('reviewList').querySelectorAll('.qitem'), function (it) {
+      var head = it.querySelector('.qv');
+      function refresh() {
+        var t = it.querySelector('.qt'), a = it.querySelector('.qa');
+        var qi = it.querySelector("input[data-f='q']");
+        var tp2 = it.getAttribute('data-t') || 'mcq';
+        if (t && qi) { t.textContent = qi.value; }
+        if (a) { a.textContent = ansLine(collectOne(it)); }
+      }
+      head.onclick = function () {
+        var open = it.classList.toggle('open');
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        head.querySelector('.qch').textContent = open ? 'إغلاق' : 'تعديل';
+        if (!open) { refresh(); }
+      };
+      it.addEventListener('input', function () { if (!it.classList.contains('open')) { refresh(); } });
+      it.addEventListener('change', function () { refresh(); });
+    });
+  }
+  /* سطر الإجابة المختصرة لسؤال واحد */
+  function ansLine(q) {
+    if (!q) { return ''; }
+    if (String(q.t) === 'essay') { return 'سؤال مقالي — بيتصحح يدوي.'; }
+    var os = q.o || [];
+    if (q.a >= 0 && os[q.a]) { return 'الإجابة الصح: ' + os[q.a]; }
+    return 'محددتش الإجابة الصح لسه.';
+  }
+  function collectOne(n) {
+    var q = n.querySelector("input[data-f='q']");
+    var tp = n.getAttribute('data-t') || 'mcq';
+    var e = n.querySelector("input[data-f='e']");
+    if (tp === 'essay') {
+      var kn = n.querySelector("input[data-f='k']");
+      return { q: q ? q.value.trim() : '', o: [], a: -1, t: 'essay', k: kn ? kn.value.trim() : '', e: e ? e.value.trim() : '' };
+    }
+    var opts = [], a = -1;
+    Array.prototype.forEach.call(n.querySelectorAll("input[data-f='o']"), function (o) {
+      var v = o.value.trim();
+      if (v) { if (o.closest('.opt').querySelector("input[data-f='a']").checked) { a = opts.length; } opts.push(v); }
+    });
+    return { q: q ? q.value.trim() : '', o: opts, a: a, t: tp, e: e ? e.value.trim() : '' };
   }
   function collectReview() {
     var out = [];
